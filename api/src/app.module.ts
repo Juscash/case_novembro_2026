@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
+import { ComunicacoesModule } from './comunicacoes/comunicacoes.module';
 import { validateEnv } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { TribunaisModule } from './tribunais/tribunais.module';
@@ -11,6 +12,7 @@ import { TribunaisModule } from './tribunais/tribunais.module';
     PrismaModule,
     AuthModule,
     TribunaisModule,
+    ComunicacoesModule,
   ],
 })
 export class AppModule {}
