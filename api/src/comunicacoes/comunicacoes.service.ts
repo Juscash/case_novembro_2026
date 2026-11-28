@@ -94,6 +94,9 @@ function montarFiltro(
   if (query.numeroProcesso !== undefined) {
     where.processoNumero = query.numeroProcesso;
   }
+  if (query.tribunal !== undefined) {
+    where.siglaTribunal = query.tribunal;
+  }
   return where;
 }
 
