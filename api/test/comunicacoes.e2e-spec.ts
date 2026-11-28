@@ -248,12 +248,136 @@ describe('GET /comunicacoes (e2e)', () => {
     expect(corpo.message).toContain(mensagem);
   });
 
-  it.each(['?foo=1', '?numeroProcesso=1', '?tribunal=TJSP'])(
+  it.each(['?foo=1', '?tribunal=TJSP'])(
     '400: parâmetro não permitido %s',
     async (query) => {
       await listar(query).expect(400);
     },
   );
+
+  describe('filtro numeroProcesso', () => {
+    const numero = '54490243320218120119';
+    const mascara = '5449024-33.2021.8.12.0119';
+    const doProcesso = esperados.filter((c) => c.processo.numero === numero);
+    const mensagemCnj = 'numeroProcesso deve ser um número CNJ completo';
+
+    it('pré-condição: o processo tem 7 comunicações nos dados', () => {
+      expect(doProcesso).toHaveLength(7);
+    });
+
+    it('200: com máscara devolve só as comunicações do processo, em ordem', async () => {
+      const res = await listar(`?numeroProcesso=${mascara}`).expect(200);
+
+      expect(res.body).toEqual({
+        items: doProcesso,
+        page: 1,
+        pageSize: 10,
+        total: doProcesso.length,
+        totalPages: Math.ceil(doProcesso.length / 10),
+      });
+    });
+
+    it('200: sem máscara devolve o mesmo resultado que com máscara', async () => {
+      const comMascara = await listar(`?numeroProcesso=${mascara}`).expect(200);
+      const semMascara = await listar(`?numeroProcesso=${numero}`).expect(200);
+
+      expect(semMascara.body).toEqual(comMascara.body);
+    });
+
+    it('200: ignora espaços nas pontas', async () => {
+      const semMascara = await listar(`?numeroProcesso=${numero}`).expect(200);
+      const comEspacos = await listar(`?numeroProcesso=%20${numero}%20`).expect(
+        200,
+      );
+
+      expect(comEspacos.body).toEqual(semMascara.body);
+    });
+
+    it('200: ignora espaços nas pontas também com máscara', async () => {
+      const semEspacos = await listar(`?numeroProcesso=${mascara}`).expect(200);
+      const comEspacos = await listar(
+        `?numeroProcesso=%20${mascara}%20`,
+      ).expect(200);
+
+      expect(comEspacos.body).toEqual(semEspacos.body);
+    });
+
+    it('200: combina com a paginação (pageSize=5&page=2)', async () => {
+      const res = await listar(
+        `?numeroProcesso=${numero}&pageSize=5&page=2`,
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: doProcesso.slice(5, 10),
+        page: 2,
+        pageSize: 5,
+        total: doProcesso.length,
+        totalPages: Math.ceil(doProcesso.length / 5),
+      });
+    });
+
+    it('200: página além da última com filtro devolve items vazio e o total do filtro', async () => {
+      const totalPages = Math.ceil(doProcesso.length / 5);
+      const alem = totalPages + 1;
+      const res = await listar(
+        `?numeroProcesso=${numero}&pageSize=5&page=${alem}`,
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: alem,
+        pageSize: 5,
+        total: doProcesso.length,
+        totalPages,
+      });
+    });
+
+    it('200: CNJ bem formado sem comunicações devolve lista vazia', async () => {
+      const inexistente = '00000000000000000000';
+      expect(esperados.some((c) => c.processo.numero === inexistente)).toBe(
+        false,
+      );
+
+      const res = await listar(`?numeroProcesso=${inexistente}`).expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: 1,
+        pageSize: 10,
+        total: 0,
+        totalPages: 0,
+      });
+    });
+
+    it.each([
+      ['parcial', '5449024'],
+      ['máscara parcial', '5449024-33.2021'],
+      ['19 dígitos', numero.slice(0, 19)],
+      ['21 dígitos', `${numero}0`],
+      ['separador errado na máscara', '5449024-33.2021.8.12-0119'],
+      ['máscara com espaço no meio', '5449024-33.2021.8.12.%200119'],
+      ['letras', 'abc54490243320218120119'],
+      ['letras no lugar de dígitos', '544902A3320218120119'],
+      ['vazio', ''],
+      ['só espaços', '%20%20'],
+    ])('400: %s (%s)', async (_caso, valor) => {
+      const res = await listar(`?numeroProcesso=${valor}`).expect(400);
+
+      expect((res.body as Erro).message).toEqual(
+        expect.arrayContaining([expect.stringContaining(mensagemCnj)]),
+      );
+    });
+
+    it('400: parâmetro repetido', async () => {
+      const res = await listar(
+        `?numeroProcesso=${numero}&numeroProcesso=${numero}`,
+      ).expect(400);
+
+      expect((res.body as Erro).message).toEqual(
+        expect.arrayContaining([expect.stringContaining(mensagemCnj)]),
+      );
+    });
+  });
 
   it('401: sem token', async () => {
     await request(app.getHttpServer()).get('/comunicacoes').expect(401);
