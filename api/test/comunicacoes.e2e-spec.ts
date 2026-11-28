@@ -546,6 +546,238 @@ describe('GET /comunicacoes (e2e)', () => {
     });
   });
 
+  describe('filtro período', () => {
+    const noPeriodo = (inicio?: string, fim?: string) =>
+      esperados.filter(
+        (c) =>
+          (inicio === undefined || c.dataDisponibilizacao >= inicio) &&
+          (fim === undefined || c.dataDisponibilizacao <= fim),
+      );
+    const pagina = (items: ComunicacaoItemDto[], pageSize = 50) => ({
+      items: items.slice(0, pageSize),
+      page: 1,
+      pageSize,
+      total: items.length,
+      totalPages: Math.ceil(items.length / pageSize),
+    });
+    const dia = noPeriodo('2025-07-07', '2025-07-07');
+    const julho = noPeriodo('2025-07-01', '2025-07-31');
+    const desdeOutubro = noPeriodo('2025-10-01');
+    const ateJunho = noPeriodo(undefined, '2025-06-30');
+    const tjspJulho = julho.filter((c) => c.siglaTribunal === 'TJSP');
+    const mensagemFormato = (campo: string) =>
+      `${campo} deve estar no formato YYYY-MM-DD.`;
+    const mensagemOrdem = 'dataInicio não pode ser posterior a dataFim.';
+
+    it('pré-condição: 2025-07-07 tem 3, julho 28, desde 01/10 23, até 30/06 12 e TJSP em julho 4', () => {
+      expect(dia).toHaveLength(3);
+      expect(julho).toHaveLength(28);
+      expect(desdeOutubro).toHaveLength(23);
+      expect(ateJunho).toHaveLength(12);
+      expect(tjspJulho).toHaveLength(4);
+    });
+
+    it('200: um único dia (dataInicio = dataFim) devolve as comunicações daquele dia', async () => {
+      const res = await listar(
+        '?dataInicio=2025-07-07&dataFim=2025-07-07',
+      ).expect(200);
+
+      expect(res.body).toEqual(pagina(dia, 10));
+      expect(
+        (res.body as PaginaComunicacoesDto).items.every(
+          (i) => i.dataDisponibilizacao === '2025-07-07',
+        ),
+      ).toBe(true);
+    });
+
+    it('200: mês inteiro devolve as datas do intervalo em ordem data desc, id desc', async () => {
+      const res = await listar(
+        '?dataInicio=2025-07-01&dataFim=2025-07-31&pageSize=50',
+      ).expect(200);
+
+      expect(res.body).toEqual(pagina(julho));
+    });
+
+    it('200: comunicações exatamente em dataInicio e em dataFim aparecem no resultado', async () => {
+      const datas = [...new Set(esperados.map((c) => c.dataDisponibilizacao))];
+      expect(datas.length).toBeGreaterThan(20);
+      const fim = datas[10];
+      const inicio = datas[20];
+      expect(inicio < fim).toBe(true);
+      const esperado = noPeriodo(inicio, fim);
+      expect(esperado.some((c) => c.dataDisponibilizacao === inicio)).toBe(
+        true,
+      );
+      expect(esperado.some((c) => c.dataDisponibilizacao === fim)).toBe(true);
+
+      const res = await listar(
+        `?dataInicio=${inicio}&dataFim=${fim}&pageSize=50`,
+      ).expect(200);
+
+      expect(res.body).toEqual(pagina(esperado));
+    });
+
+    it('200: só dataInicio deixa o fim aberto', async () => {
+      const res = await listar('?dataInicio=2025-10-01&pageSize=50').expect(
+        200,
+      );
+
+      expect(res.body).toEqual(pagina(desdeOutubro));
+    });
+
+    it('200: só dataFim deixa o início aberto', async () => {
+      const res = await listar('?dataFim=2025-06-30&pageSize=50').expect(200);
+
+      expect(res.body).toEqual(pagina(ateJunho));
+    });
+
+    it('200: combinado com tribunal devolve a interseção', async () => {
+      const res = await listar(
+        '?tribunal=TJSP&dataInicio=2025-07-01&dataFim=2025-07-31',
+      ).expect(200);
+
+      expect(res.body).toEqual(pagina(tjspJulho, 10));
+    });
+
+    it('200: os três filtros juntos devolvem a interseção', async () => {
+      const numero = '54490243320218120119';
+      const doProcesso = esperados.filter((c) => c.processo.numero === numero);
+      expect(doProcesso.length).toBeGreaterThanOrEqual(3);
+      const fim = doProcesso[1].dataDisponibilizacao;
+      const inicio = doProcesso[doProcesso.length - 2].dataDisponibilizacao;
+      expect(inicio <= fim).toBe(true);
+      const esperado = noPeriodo(inicio, fim).filter(
+        (c) => c.processo.numero === numero && c.siglaTribunal === 'TJMS',
+      );
+      expect(esperado.length).toBeGreaterThan(0);
+      expect(esperado.length).toBeLessThan(doProcesso.length);
+      expect(esperado.length).toBeLessThan(noPeriodo(inicio, fim).length);
+
+      const res = await listar(
+        `?numeroProcesso=${numero}&tribunal=TJMS&dataInicio=${inicio}&dataFim=${fim}`,
+      ).expect(200);
+
+      expect(res.body).toEqual(pagina(esperado, 10));
+    });
+
+    it('200: combina com a paginação (julho, pageSize=10, page=3)', async () => {
+      const res = await listar(
+        '?dataInicio=2025-07-01&dataFim=2025-07-31&pageSize=10&page=3',
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: julho.slice(20, 30),
+        page: 3,
+        pageSize: 10,
+        total: julho.length,
+        totalPages: Math.ceil(julho.length / 10),
+      });
+    });
+
+    it('200: página além da última com filtro devolve items vazio e o total do filtro', async () => {
+      const totalPages = Math.ceil(julho.length / 10);
+      const alem = totalPages + 1;
+      const res = await listar(
+        `?dataInicio=2025-07-01&dataFim=2025-07-31&pageSize=10&page=${alem}`,
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: alem,
+        pageSize: 10,
+        total: julho.length,
+        totalPages,
+      });
+    });
+
+    it('200: período sem dados devolve lista vazia', async () => {
+      expect(noPeriodo('2024-01-01', '2024-12-31')).toHaveLength(0);
+
+      const res = await listar(
+        '?dataInicio=2024-01-01&dataFim=2024-12-31',
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: 1,
+        pageSize: 10,
+        total: 0,
+        totalPages: 0,
+      });
+    });
+
+    const invalidos: [string, string][] = [
+      ['sem zeros à esquerda', '2025-7-1'],
+      ['formato brasileiro', '01%2F07%2F2025'],
+      ['ISO com hora', '2025-07-01T00:00:00Z'],
+      ['timestamp', '1751328000000'],
+      ['vazio', ''],
+      ['só espaços', '%20%20'],
+      ['espaços nas pontas', '%202025-07-01%20'],
+      ['texto', 'ontem'],
+      ['dia inexistente', '2025-02-30'],
+      ['mês inexistente', '2025-13-01'],
+    ];
+
+    it.each(
+      invalidos.flatMap(([caso, valor]) =>
+        ['dataInicio', 'dataFim'].map((campo) => [campo, caso, valor]),
+      ),
+    )('400: %s %s (%s)', async (campo, _caso, valor) => {
+      const res = await listar(`?${campo}=${valor}`).expect(400);
+
+      expect((res.body as Erro).message).toEqual(
+        expect.arrayContaining([mensagemFormato(campo)]),
+      );
+    });
+
+    it.each(['2024-02-29', '2025-04-30', '2025-12-31'])(
+      '200: data de borda válida (%s) como dataInicio = dataFim',
+      async (data) => {
+        const res = await listar(`?dataInicio=${data}&dataFim=${data}`).expect(
+          200,
+        );
+
+        expect((res.body as PaginaComunicacoesDto).total).toBe(
+          noPeriodo(data, data).length,
+        );
+      },
+    );
+
+    it('400: data inválida não dispara a verificação de ordem', async () => {
+      const res = await listar(
+        '?dataInicio=2025-13-01&dataFim=2025-07-01',
+      ).expect(400);
+      const { message } = res.body as Erro;
+
+      expect(message).toEqual(
+        expect.arrayContaining([mensagemFormato('dataInicio')]),
+      );
+      expect(message).not.toContain(mensagemOrdem);
+    });
+
+    it('400: dataInicio posterior a dataFim', async () => {
+      const res = await listar(
+        '?dataInicio=2025-08-01&dataFim=2025-07-01',
+      ).expect(400);
+
+      expect((res.body as Erro).message).toEqual([mensagemOrdem]);
+    });
+
+    it.each(['dataInicio', 'dataFim'])(
+      '400: parâmetro repetido (%s)',
+      async (campo) => {
+        const res = await listar(
+          `?${campo}=2025-07-01&${campo}=2025-07-31`,
+        ).expect(400);
+
+        expect((res.body as Erro).message).toEqual(
+          expect.arrayContaining([mensagemFormato(campo)]),
+        );
+      },
+    );
+  });
+
   it('401: sem token', async () => {
     await request(app.getHttpServer()).get('/comunicacoes').expect(401);
   });
