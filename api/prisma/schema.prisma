@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id        String   @id @default(uuid()) @db.Uuid
+  nome      String   @db.VarChar(120)
+  email     String   @unique @db.VarChar(254)
+  senhaHash String   @map("senha_hash") @db.VarChar(100)
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  @@map("usuario")
+}
+
+model Tribunal {
+  sigla        String        @id @db.VarChar(10)
+  nome         String        @db.VarChar(200)
+  processos    Processo[]
+  comunicacoes Comunicacao[]
+
+  @@map("tribunal")
+}
+
+model Processo {
+  numero        String        @id @db.Char(20)
+  numeroMascara String        @unique @map("numero_mascara") @db.VarChar(25)
+  classe        String        @db.VarChar(200)
+  siglaTribunal String        @map("sigla_tribunal") @db.VarChar(10)
+  tribunal      Tribunal      @relation(fields: [siglaTribunal], references: [sigla])
+  comunicacoes  Comunicacao[]
+
+  @@index([siglaTribunal])
+  @@map("processo")
+}
+
+model Comunicacao {
+  id                   Int                    @id
+  dataDisponibilizacao DateTime               @map("data_disponibilizacao") @db.Date
+  tipoComunicacao      String                 @map("tipo_comunicacao") @db.VarChar(100)
+  nomeOrgao            String                 @map("nome_orgao") @db.VarChar(200)
+  texto                String                 @db.Text
+  meio                 String                 @db.VarChar(5)
+  meioCompleto         String                 @map("meio_completo") @db.VarChar(200)
+  processoNumero       String                 @map("processo_numero") @db.Char(20)
+  processo             Processo               @relation(fields: [processoNumero], references: [numero])
+  siglaTribunal        String                 @map("sigla_tribunal") @db.VarChar(10)
+  tribunal             Tribunal               @relation(fields: [siglaTribunal], references: [sigla])
+  destinatarios        Destinatario[]
+  advogados            DestinatarioAdvogado[]
+  importadoEm          DateTime               @default(now()) @map("importado_em") @db.Timestamptz(3)
+
+  @@index([dataDisponibilizacao(sort: Desc), id(sort: Desc)])
+  @@index([siglaTribunal, dataDisponibilizacao(sort: Desc)])
+  @@index([processoNumero, dataDisponibilizacao(sort: Desc)])
+  @@map("comunicacao")
+}
+
+model Destinatario {
+  id            Int         @id @default(autoincrement())
+  comunicacaoId Int         @map("comunicacao_id")
+  comunicacao   Comunicacao @relation(fields: [comunicacaoId], references: [id], onDelete: Cascade)
+  ordem         Int
+  nome          String      @db.VarChar(200)
+  polo          String      @db.VarChar(1)
+
+  @@unique([comunicacaoId, ordem])
+  @@map("destinatario")
+}
+
+model DestinatarioAdvogado {
+  id            Int         @id @default(autoincrement())
+  comunicacaoId Int         @map("comunicacao_id")
+  comunicacao   Comunicacao @relation(fields: [comunicacaoId], references: [id], onDelete: Cascade)
+  ordem         Int
+  nome          String      @db.VarChar(200)
+  numeroOab     String      @map("numero_oab") @db.VarChar(20)
+  ufOab         String      @map("uf_oab") @db.VarChar(2)
+
+  @@unique([comunicacaoId, ordem])
+  @@map("destinatario_advogado")
+}
