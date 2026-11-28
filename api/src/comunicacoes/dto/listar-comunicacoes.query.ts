@@ -1,5 +1,16 @@
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  Matches,
+  Max,
+  Min,
+  Validate,
+  ValidationArguments,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+} from 'class-validator';
+import { parseDataIso } from '../../database/importacao';
 
 export const PAGE_SIZE_PADRAO = 10;
 export const PAGE_SIZE_MAXIMO = 50;
@@ -7,6 +18,32 @@ export const PAGE_SIZE_MAXIMO = 50;
 const MASCARA_CNJ = /^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$/;
 const CNJ_DIGITOS = /^\d{20}$/;
 const SIGLA_TRIBUNAL = /^[A-Z0-9]{2,10}$/;
+
+@ValidatorConstraint({ name: 'dataIso' })
+class DataIsoConstraint implements ValidatorConstraintInterface {
+  validate(valor: unknown): boolean {
+    return parseDataIso(valor) !== null;
+  }
+
+  defaultMessage(args: ValidationArguments): string {
+    return `${args.property} deve estar no formato YYYY-MM-DD.`;
+  }
+}
+
+@ValidatorConstraint({ name: 'periodoOrdenado' })
+class PeriodoOrdenadoConstraint implements ValidatorConstraintInterface {
+  validate(dataFim: unknown, args: ValidationArguments): boolean {
+    const { dataInicio } = args.object as { dataInicio?: unknown };
+    if (parseDataIso(dataInicio) === null || parseDataIso(dataFim) === null) {
+      return true;
+    }
+    return (dataInicio as string) <= (dataFim as string);
+  }
+
+  defaultMessage(): string {
+    return 'dataInicio não pode ser posterior a dataFim.';
+  }
+}
 
 export class ListarComunicacoesQuery {
   @IsOptional()
@@ -48,4 +85,13 @@ export class ListarComunicacoesQuery {
     message: 'tribunal deve ser uma sigla válida (ex.: TJSP).',
   })
   tribunal?: string;
+
+  @IsOptional()
+  @Validate(DataIsoConstraint)
+  dataInicio?: string;
+
+  @IsOptional()
+  @Validate(DataIsoConstraint)
+  @Validate(PeriodoOrdenadoConstraint)
+  dataFim?: string;
 }

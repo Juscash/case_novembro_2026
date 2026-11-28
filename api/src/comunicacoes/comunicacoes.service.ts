@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { parseDataIso } from '../database/importacao';
 import { PrismaService } from '../prisma/prisma.service';
 import { ListarComunicacoesQuery } from './dto/listar-comunicacoes.query';
 
@@ -96,6 +97,14 @@ function montarFiltro(
   }
   if (query.tribunal !== undefined) {
     where.siglaTribunal = query.tribunal;
+  }
+  const inicio = parseDataIso(query.dataInicio);
+  const fim = parseDataIso(query.dataFim);
+  if (inicio !== null || fim !== null) {
+    where.dataDisponibilizacao = {
+      ...(inicio !== null && { gte: inicio }),
+      ...(fim !== null && { lte: fim }),
+    };
   }
   return where;
 }
