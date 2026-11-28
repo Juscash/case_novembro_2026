@@ -57,14 +57,16 @@ export class ComunicacoesService {
   async listar(query: ListarComunicacoesQuery): Promise<PaginaComunicacoesDto> {
     const { page, pageSize } = query;
     const skip = (page - 1) * pageSize;
+    const where = montarFiltro(query);
 
     const [total, linhas] = await this.prisma.$transaction(
       async (tx) => {
-        const total = await tx.comunicacao.count();
+        const total = await tx.comunicacao.count({ where });
 
         if (skip >= total) return [total, []] as const;
 
         const linhas = await tx.comunicacao.findMany({
+          where,
           select: SELECT_ITEM,
           orderBy: ORDEM,
           skip,
@@ -83,6 +85,16 @@ export class ComunicacoesService {
       totalPages: Math.ceil(total / pageSize),
     };
   }
+}
+
+function montarFiltro(
+  query: ListarComunicacoesQuery,
+): Prisma.ComunicacaoWhereInput {
+  const where: Prisma.ComunicacaoWhereInput = {};
+  if (query.numeroProcesso !== undefined) {
+    where.processoNumero = query.numeroProcesso;
+  }
+  return where;
 }
 
 function paraItem(c: ComunicacaoSelecionada): ComunicacaoItemDto {

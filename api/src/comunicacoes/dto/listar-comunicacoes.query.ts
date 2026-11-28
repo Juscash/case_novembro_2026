@@ -1,8 +1,11 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 
 export const PAGE_SIZE_PADRAO = 10;
 export const PAGE_SIZE_MAXIMO = 50;
+
+const MASCARA_CNJ = /^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$/;
+const CNJ_DIGITOS = /^\d{20}$/;
 
 export class ListarComunicacoesQuery {
   @IsOptional()
@@ -19,4 +22,17 @@ export class ListarComunicacoesQuery {
     message: `pageSize deve ser no máximo ${PAGE_SIZE_MAXIMO}.`,
   })
   pageSize: number = PAGE_SIZE_PADRAO;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    const v = typeof value === 'string' ? value.trim() : value;
+    return typeof v === 'string' && (MASCARA_CNJ.test(v) || CNJ_DIGITOS.test(v))
+      ? v.replace(/\D/g, '')
+      : v;
+  })
+  @Matches(CNJ_DIGITOS, {
+    message:
+      'numeroProcesso deve ser um número CNJ completo, com máscara (0000000-00.0000.0.00.0000) ou com 20 dígitos.',
+  })
+  numeroProcesso?: string;
 }
