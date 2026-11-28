@@ -248,12 +248,9 @@ describe('GET /comunicacoes (e2e)', () => {
     expect(corpo.message).toContain(mensagem);
   });
 
-  it.each(['?foo=1', '?tribunal=TJSP'])(
-    '400: parâmetro não permitido %s',
-    async (query) => {
-      await listar(query).expect(400);
-    },
-  );
+  it.each(['?foo=1'])('400: parâmetro não permitido %s', async (query) => {
+    await listar(query).expect(400);
+  });
 
   describe('filtro numeroProcesso', () => {
     const numero = '54490243320218120119';
@@ -375,6 +372,176 @@ describe('GET /comunicacoes (e2e)', () => {
 
       expect((res.body as Erro).message).toEqual(
         expect.arrayContaining([expect.stringContaining(mensagemCnj)]),
+      );
+    });
+  });
+
+  describe('filtro tribunal', () => {
+    const doTribunal = (sigla: string) =>
+      esperados.filter((c) => c.siglaTribunal === sigla);
+    const tjsp = doTribunal('TJSP');
+    const trt2 = doTribunal('TRT2');
+    const mensagemTribunal = 'tribunal deve ser uma sigla válida (ex.: TJSP).';
+
+    it('pré-condição: TJSP tem 12 comunicações e TRT2 tem 23 nos dados', () => {
+      expect(tjsp).toHaveLength(12);
+      expect(trt2).toHaveLength(23);
+    });
+
+    it('200: tribunal=TJSP devolve só as comunicações do TJSP, em ordem', async () => {
+      const res = await listar('?tribunal=TJSP&pageSize=50').expect(200);
+
+      expect(res.body).toEqual({
+        items: tjsp,
+        page: 1,
+        pageSize: 50,
+        total: tjsp.length,
+        totalPages: Math.ceil(tjsp.length / 50),
+      });
+    });
+
+    it('200: sem pageSize devolve a primeira página do filtro', async () => {
+      const res = await listar('?tribunal=TJSP').expect(200);
+
+      expect(res.body).toEqual({
+        items: tjsp.slice(0, 10),
+        page: 1,
+        pageSize: 10,
+        total: tjsp.length,
+        totalPages: Math.ceil(tjsp.length / 10),
+      });
+    });
+
+    it('200: minúsculas e espaços nas pontas equivalem à sigla em maiúsculas', async () => {
+      const normal = await listar('?tribunal=TJSP').expect(200);
+      const variante = await listar('?tribunal=%20tjsp%20').expect(200);
+
+      expect(variante.body).toEqual(normal.body);
+    });
+
+    it('200: várias páginas (TRT2, pageSize=10, page=3)', async () => {
+      const totalPages = Math.ceil(trt2.length / 10);
+      const res = await listar('?tribunal=TRT2&pageSize=10&page=3').expect(200);
+
+      expect(totalPages).toBe(3);
+      expect(res.body).toEqual({
+        items: trt2.slice(20, 30),
+        page: 3,
+        pageSize: 10,
+        total: trt2.length,
+        totalPages,
+      });
+      expect((res.body as PaginaComunicacoesDto).items).toHaveLength(3);
+    });
+
+    it('200: página além da última com filtro devolve items vazio e o total do filtro', async () => {
+      const totalPages = Math.ceil(trt2.length / 10);
+      const alem = totalPages + 1;
+      const res = await listar(
+        `?tribunal=TRT2&pageSize=10&page=${alem}`,
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: alem,
+        pageSize: 10,
+        total: trt2.length,
+        totalPages,
+      });
+    });
+
+    describe('combinado com numeroProcesso', () => {
+      const numero = '54490243320218120119';
+      const mascara = '5449024-33.2021.8.12.0119';
+      const doProcesso = esperados.filter((c) => c.processo.numero === numero);
+
+      it('pré-condição: o processo tem 7 comunicações, todas do TJMS', () => {
+        expect(doProcesso).toHaveLength(7);
+        expect(doProcesso.every((c) => c.siglaTribunal === 'TJMS')).toBe(true);
+      });
+
+      it('200: processo do TJMS com tribunal=TJMS devolve a interseção', async () => {
+        const res = await listar(
+          `?numeroProcesso=${mascara}&tribunal=TJMS`,
+        ).expect(200);
+
+        expect(res.body).toEqual({
+          items: doProcesso,
+          page: 1,
+          pageSize: 10,
+          total: doProcesso.length,
+          totalPages: Math.ceil(doProcesso.length / 10),
+        });
+      });
+
+      it('200: o mesmo processo com tribunal=TJSP devolve lista vazia', async () => {
+        const res = await listar(
+          `?numeroProcesso=${mascara}&tribunal=TJSP`,
+        ).expect(200);
+
+        expect(res.body).toEqual({
+          items: [],
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 0,
+        });
+      });
+    });
+
+    it('200: sigla bem formada e inexistente devolve lista vazia', async () => {
+      expect(esperados.some((c) => c.siglaTribunal === 'TJXX')).toBe(false);
+
+      const res = await listar('?tribunal=TJXX').expect(200);
+
+      expect(res.body).toEqual({
+        items: [],
+        page: 1,
+        pageSize: 10,
+        total: 0,
+        totalPages: 0,
+      });
+    });
+
+    it.each([
+      ['2 caracteres', 'TJ'],
+      ['10 caracteres', 'ABCDEFGHIJ'],
+    ])(
+      '200: limite de tamanho aceito, %s (%s), devolve lista vazia',
+      async (_caso, valor) => {
+        const res = await listar(`?tribunal=${valor}`).expect(200);
+
+        expect(res.body).toEqual({
+          items: [],
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 0,
+        });
+      },
+    );
+
+    it.each([
+      ['vazio', ''],
+      ['só espaços', '%20%20'],
+      ['espaço no meio', 'TJ%20SP'],
+      ['hífen', 'TJ-SP'],
+      ['mais de 10 caracteres', 'ABCDEFGHIJK'],
+      ['um caractere', 'T'],
+      ['letra não ASCII (tjſp)', 'tj%C5%BFp'],
+    ])('400: %s (%s)', async (_caso, valor) => {
+      const res = await listar(`?tribunal=${valor}`).expect(400);
+
+      expect((res.body as Erro).message).toEqual(
+        expect.arrayContaining([mensagemTribunal]),
+      );
+    });
+
+    it('400: parâmetro repetido', async () => {
+      const res = await listar('?tribunal=TJSP&tribunal=TJRJ').expect(400);
+
+      expect((res.body as Erro).message).toEqual(
+        expect.arrayContaining([mensagemTribunal]),
       );
     });
   });
