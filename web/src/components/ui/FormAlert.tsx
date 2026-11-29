@@ -1,0 +1,20 @@
+import { TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+interface FormAlertProps {
+  id: string;
+  children: ReactNode;
+}
+
+export function FormAlert({ id, children }: FormAlertProps) {
+  return (
+    <div
+      id={id}
+      role="alert"
+      className="flex items-center gap-2 text-body-2 text-danger"
+    >
+      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+      <p>{children}</p>
+    </div>
+  );
+}
