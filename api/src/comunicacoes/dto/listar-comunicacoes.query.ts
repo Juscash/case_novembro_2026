@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsOptional,
@@ -11,6 +12,7 @@ import {
   CNJ_DIGITOS,
   mensagemCnjInvalido,
   normalizarNumeroCnj,
+  PADRAO_CNJ_ENTRADA,
 } from '../../comum/numero-cnj';
 import { PaginacaoQuery } from '../../comum/paginacao.query';
 import { parseDataIso } from '../../database/importacao';
@@ -44,11 +46,23 @@ class PeriodoOrdenadoConstraint implements ValidatorConstraintInterface {
 }
 
 export class ListarComunicacoesQuery extends PaginacaoQuery {
+  @ApiPropertyOptional({
+    description:
+      'Número CNJ completo, com máscara (0000000-00.0000.0.00.0000) ou com 20 dígitos. Número parcial → 400.',
+    example: '5449024-33.2021.8.12.0119',
+    pattern: PADRAO_CNJ_ENTRADA,
+  })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => normalizarNumeroCnj(value))
   @Matches(CNJ_DIGITOS, { message: mensagemCnjInvalido('numeroProcesso') })
   numeroProcesso?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Sigla do tribunal, sem diferenciar caixa (ex.: TJSP). Sigla inexistente devolve lista vazia.',
+    example: 'TJMS',
+    pattern: '^\\s*[A-Za-z0-9]{2,10}\\s*$',
+  })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => {
     const v = typeof value === 'string' ? value.trim() : value;
@@ -61,10 +75,21 @@ export class ListarComunicacoesQuery extends PaginacaoQuery {
   })
   tribunal?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Início do período de disponibilização, inclusivo (YYYY-MM-DD). Não pode ser posterior a dataFim.',
+    format: 'date',
+    example: '2025-06-01',
+  })
   @IsOptional()
   @Validate(DataIsoConstraint)
   dataInicio?: string;
 
+  @ApiPropertyOptional({
+    description: 'Fim do período de disponibilização, inclusivo (YYYY-MM-DD).',
+    format: 'date',
+    example: '2025-06-30',
+  })
   @IsOptional()
   @Validate(DataIsoConstraint)
   @Validate(PeriodoOrdenadoConstraint)

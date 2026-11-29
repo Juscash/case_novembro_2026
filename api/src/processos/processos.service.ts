@@ -1,34 +1,107 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { PaginacaoQuery } from '../comum/paginacao.query';
 import {
   ComunicacaoSemProcessoDto,
+  DestinatarioDto,
   ORDEM,
   paraItemSemProcesso,
   SELECT_ITEM_SEM_PROCESSO,
 } from '../comunicacoes/comunicacoes.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { TribunalDto } from '../tribunais/tribunais.service';
 import { contemTransitoEmJulgado } from './transito-em-julgado';
 
-export interface MovimentacaoDto extends ComunicacaoSemProcessoDto {
-  transitouEmJulgado: boolean;
+export class MovimentacaoDto extends ComunicacaoSemProcessoDto {
+  @ApiProperty({
+    description:
+      'Indica se o texto desta movimentação contém "transitou em julgado".',
+    example: false,
+  })
+  transitouEmJulgado!: boolean;
 }
 
-export interface DetalheProcessoDto {
-  numero: string;
-  numeroMascara: string;
-  classe: string;
-  tribunal: { sigla: string; nome: string };
-  destinatarios: { nome: string; polo: string }[];
-  totalMovimentacoes: number;
-  transitouEmJulgado: boolean;
-  movimentacoes: {
-    items: MovimentacaoDto[];
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-  };
+export class PaginaMovimentacoesDto {
+  @ApiProperty({
+    description: 'Movimentações da página, da mais recente para a mais antiga.',
+    type: [MovimentacaoDto],
+  })
+  items!: MovimentacaoDto[];
+
+  @ApiProperty({ description: 'Página atual.', type: 'integer', example: 1 })
+  page!: number;
+
+  @ApiProperty({
+    description: 'Itens por página.',
+    type: 'integer',
+    example: 10,
+  })
+  pageSize!: number;
+
+  @ApiProperty({
+    description: 'Total de movimentações do processo.',
+    type: 'integer',
+    example: 7,
+  })
+  total!: number;
+
+  @ApiProperty({
+    description: 'Total de páginas.',
+    type: 'integer',
+    example: 1,
+  })
+  totalPages!: number;
+}
+
+export class DetalheProcessoDto {
+  @ApiProperty({
+    description: 'Número CNJ com 20 dígitos, sem máscara.',
+    example: '54490243320218120119',
+  })
+  numero!: string;
+
+  @ApiProperty({
+    description: 'Número CNJ com máscara.',
+    example: '5449024-33.2021.8.12.0119',
+  })
+  numeroMascara!: string;
+
+  @ApiProperty({
+    description: 'Classe processual.',
+    example: 'Cumprimento de sentença contra a Fazenda Pública',
+  })
+  classe!: string;
+
+  @ApiProperty({ description: 'Tribunal do processo.', type: TribunalDto })
+  tribunal!: TribunalDto;
+
+  @ApiProperty({
+    description:
+      'Destinatários de todas as movimentações, sem repetição por nome, da movimentação mais recente para a mais antiga.',
+    type: [DestinatarioDto],
+  })
+  destinatarios!: DestinatarioDto[];
+
+  @ApiProperty({
+    description: 'Quantidade total de movimentações (independe da página).',
+    type: 'integer',
+    example: 7,
+  })
+  totalMovimentacoes!: number;
+
+  @ApiProperty({
+    description:
+      'Verdadeiro se alguma movimentação do processo transitou em julgado.',
+    example: true,
+  })
+  transitouEmJulgado!: boolean;
+
+  @ApiProperty({
+    description: 'Página das movimentações do processo.',
+    type: PaginaMovimentacoesDto,
+  })
+  movimentacoes!: PaginaMovimentacoesDto;
 }
 
 const SELECT_CABECALHO = {
