@@ -16,6 +16,8 @@ export interface ComunicacaoItemDto {
   advogados: { nome: string; numeroOab: string; ufOab: string }[];
 }
 
+export type ComunicacaoSemProcessoDto = Omit<ComunicacaoItemDto, 'processo'>;
+
 export interface PaginaComunicacoesDto {
   items: ComunicacaoItemDto[];
   page: number;
@@ -24,14 +26,13 @@ export interface PaginaComunicacoesDto {
   totalPages: number;
 }
 
-const SELECT_ITEM = {
+export const SELECT_ITEM_SEM_PROCESSO = {
   id: true,
   dataDisponibilizacao: true,
   tipoComunicacao: true,
   nomeOrgao: true,
   texto: true,
   siglaTribunal: true,
-  processo: { select: { numero: true, numeroMascara: true, classe: true } },
   destinatarios: {
     select: { nome: true, polo: true },
     orderBy: { ordem: 'asc' },
@@ -42,11 +43,20 @@ const SELECT_ITEM = {
   },
 } satisfies Prisma.ComunicacaoSelect;
 
+const SELECT_ITEM = {
+  ...SELECT_ITEM_SEM_PROCESSO,
+  processo: { select: { numero: true, numeroMascara: true, classe: true } },
+} satisfies Prisma.ComunicacaoSelect;
+
+type ComunicacaoSemProcessoSelecionada = Prisma.ComunicacaoGetPayload<{
+  select: typeof SELECT_ITEM_SEM_PROCESSO;
+}>;
+
 type ComunicacaoSelecionada = Prisma.ComunicacaoGetPayload<{
   select: typeof SELECT_ITEM;
 }>;
 
-const ORDEM: Prisma.ComunicacaoOrderByWithRelationInput[] = [
+export const ORDEM: Prisma.ComunicacaoOrderByWithRelationInput[] = [
   { dataDisponibilizacao: 'desc' },
   { id: 'desc' },
 ];
@@ -109,7 +119,9 @@ function montarFiltro(
   return where;
 }
 
-function paraItem(c: ComunicacaoSelecionada): ComunicacaoItemDto {
+export function paraItemSemProcesso(
+  c: ComunicacaoSemProcessoSelecionada,
+): ComunicacaoSemProcessoDto {
   return {
     id: c.id,
     dataDisponibilizacao: c.dataDisponibilizacao.toISOString().slice(0, 10),
@@ -117,8 +129,12 @@ function paraItem(c: ComunicacaoSelecionada): ComunicacaoItemDto {
     nomeOrgao: c.nomeOrgao,
     texto: c.texto,
     siglaTribunal: c.siglaTribunal,
-    processo: c.processo,
     destinatarios: c.destinatarios,
     advogados: c.advogados,
   };
+}
+
+function paraItem(c: ComunicacaoSelecionada): ComunicacaoItemDto {
+  const { destinatarios, advogados, ...resto } = paraItemSemProcesso(c);
+  return { ...resto, processo: c.processo, destinatarios, advogados };
 }
