@@ -1,0 +1,136 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/700.css';
+
+@import 'tailwindcss';
+
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #6d6d6e;
+  --color-neutral-600: #525252;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+
+  --color-brand-primary-50: #aaffbe;
+  --color-brand-primary-500: #009c46;
+  --color-brand-primary-600: #008633;
+  --color-brand-primary-800: #005c12;
+  --color-brand-primary-900: #004706;
+
+  --color-brand-secondary-50: #c7ddfa;
+  --color-brand-secondary-100: #a1c6f7;
+  --color-brand-secondary-400: #3081ee;
+  --color-brand-secondary-600: #105abc;
+  --color-brand-secondary-700: #0d4897;
+  --color-brand-secondary-800: #093671;
+  --color-brand-secondary-900: #072854;
+
+  --color-red-50: #fef2ec;
+  --color-red-500: #d2190b;
+  --color-red-900: #9d231c;
+  --color-blue-500: #207ac3;
+
+  --color-page: var(--color-neutral-100);
+  --color-surface: var(--color-neutral-50);
+  --color-border: var(--color-neutral-300);
+  --color-border-disabled: var(--color-neutral-200);
+  --color-muted: var(--color-neutral-200);
+  --color-text: var(--color-neutral-800);
+  --color-text-soft: var(--color-neutral-500);
+  --color-text-light: var(--color-neutral-50);
+  --color-text-disabled: var(--color-neutral-400);
+  --color-link: var(--color-blue-500);
+  --color-danger: var(--color-red-500);
+  --color-danger-soft: var(--color-red-50);
+  --color-danger-strong: var(--color-red-900);
+  --color-input-cursor: var(--color-neutral-900);
+  --color-overlay: rgb(23 23 23 / 0.25);
+
+  --color-button-secondary: var(--color-brand-secondary-700);
+  --color-button-secondary-hover: var(--color-brand-secondary-800);
+  --color-button-brand: var(--color-brand-primary-600);
+  --color-button-brand-hover: var(--color-brand-primary-800);
+  --color-button-neutral: var(--color-neutral-200);
+  --color-button-neutral-hover: var(--color-neutral-400);
+  --color-button-destructive: var(--color-red-500);
+  --color-button-destructive-hover: var(--color-red-900);
+  --color-button-disabled: var(--color-neutral-300);
+
+  --color-calendar-selected: var(--color-brand-primary-600);
+  --color-calendar-range: var(--color-neutral-200);
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  --text-caption: 10px;
+  --text-caption--line-height: 1.2;
+  --text-body-2: 13px;
+  --text-body-2--line-height: 1.2;
+  --text-paragraph-sm: 14px;
+  --text-paragraph-sm--line-height: 1.5;
+  --text-paragraph-sm--letter-spacing: 0.005em;
+  --text-body-1: 16px;
+  --text-body-1--line-height: 1.2;
+  --text-heading-6: 20px;
+  --text-heading-6--line-height: 1.2;
+  --text-heading-5: 25px;
+  --text-heading-5--line-height: 1.2;
+
+  --radius-md: 4px;
+  --radius-item: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-m: 0 2px 4px -2px rgb(0 0 0 / 0.1), 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-l:
+    0 4px 6px -4px rgb(0 0 0 / 0.1), 0 10px 15px -3px rgb(0 0 0 / 0.1);
+
+  --shadow-focus: 0 0 0 3px var(--color-neutral-300);
+  --shadow-focus-error: 0 0 0 3px
+    color-mix(in srgb, var(--color-red-500) 40%, transparent);
+
+  --spacing: 4px;
+  --spacing-header: 64px;
+  --spacing-sidebar: 72px;
+  --spacing-control: 36px;
+  --spacing-control-sm: 32px;
+  --spacing-auth-card: 460px;
+  --spacing-auth-foto-w: 685px;
+  --spacing-auth-foto-h: 726px;
+
+  --breakpoint-xs: 430px;
+  --breakpoint-s: 768px;
+  --breakpoint-m: 1024px;
+  --breakpoint-l: 1366px;
+  --breakpoint-xl: 1920px;
+}
+
+:root {
+  --foto-overlay-cor: var(--color-brand-secondary-900);
+  --foto-overlay-mistura: hard-light;
+
+  --logo-bg-size: 151.6% 168.6%;
+  --logo-bg-position: 48.5% 51.6%;
+  --logo-proporcao: 571 / 86;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background-color: var(--color-page);
+    -webkit-font-smoothing: antialiased;
+  }
+}
