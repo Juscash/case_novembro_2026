@@ -257,3 +257,126 @@ describe('LoginPage', () => {
     });
   });
 });
+
+describe('LoginPage — aviso de conta criada', () => {
+  const AVISO = 'Conta criada. Entre com seu e-mail e senha.';
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.stubEnv('VITE_API_URL', '');
+  });
+
+  function renderizarComEstado(
+    state: unknown,
+    url: { search?: string; hash?: string } = {},
+  ) {
+    const router = createMemoryRouter(rotas, {
+      initialEntries: [{ pathname: '/login', ...url, state }],
+    });
+    render(
+      <Providers>
+        <RouterProvider router={router} />
+      </Providers>,
+    );
+    return { router, usuario: userEvent.setup() };
+  }
+
+  it('vindo do cadastro com sucesso, mostra o aviso entre o subtítulo e o e-mail', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(201, { id: '1' }));
+    const router = createMemoryRouter(rotas, {
+      initialEntries: ['/cadastro'],
+    });
+    render(
+      <Providers>
+        <RouterProvider router={router} />
+      </Providers>,
+    );
+    const usuario = userEvent.setup();
+
+    await usuario.type(screen.getByLabelText('Nome completo'), 'Carla Nunes');
+    await usuario.type(screen.getByLabelText('E-mail'), 'carla@exemplo.com');
+    await usuario.type(screen.getByLabelText('Senha'), 'segredo123');
+    await usuario.type(
+      screen.getByLabelText('Confirme sua senha'),
+      'segredo123',
+    );
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent(AVISO);
+    expect(aviso).toHaveClass('text-text');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    const subtitulo = screen.getByText('Acesse sua conta para continuar');
+    expect(subtitulo.nextElementSibling).toBe(aviso);
+    expect(aviso.nextElementSibling).toContainElement(campoEmail());
+
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByRole('status')).toHaveTextContent(AVISO);
+  });
+
+  it('o aviso some ao enviar o login', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(401, {}));
+    const { usuario } = renderizarComEstado({ contaCriada: true });
+
+    expect(screen.getByRole('status')).toHaveTextContent(AVISO);
+    await preencherEEnviar(usuario);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO);
+  });
+
+  it('não aparece ao abrir /login direto', () => {
+    renderizarLogin();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+  });
+
+  it('com um state só de outra origem, não mostra o aviso, não navega e mantém o state', async () => {
+    const outro = { outraCoisa: true };
+    const router = createMemoryRouter(rotas, {
+      initialEntries: [{ pathname: '/login', state: outro }],
+    });
+    const chaveInicial = router.state.location.key;
+    const navegacoes = vi.fn();
+    const cancelar = router.subscribe(navegacoes);
+    render(
+      <Providers>
+        <RouterProvider router={router} />
+      </Providers>,
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 0));
+    cancelar();
+
+    expect(navegacoes).not.toHaveBeenCalled();
+    expect(router.state.location.key).toBe(chaveInicial);
+    expect(router.state.location.state).toEqual(outro);
+  });
+
+  it('limpa só o contaCriada e preserva os outros campos do state', async () => {
+    const { router } = renderizarComEstado({
+      contaCriada: true,
+      destino: '/comunicacoes',
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(AVISO);
+    await waitFor(() =>
+      expect(router.state.location.state).toEqual({ destino: '/comunicacoes' }),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(AVISO);
+  });
+
+  it('ao limpar o aviso, preserva a query string e o hash', async () => {
+    const { router } = renderizarComEstado(
+      { contaCriada: true },
+      { search: '?origem=cadastro', hash: '#formulario' },
+    );
+
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toBe('?origem=cadastro');
+    expect(router.state.location.hash).toBe('#formulario');
+  });
+});
