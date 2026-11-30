@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Field } from '../components/ui/Field';
@@ -8,12 +8,17 @@ import { Input } from '../components/ui/Input';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { requisitar } from '../lib/api';
 import { salvarToken } from '../lib/sessao';
+import type { EstadoContaCriada } from './CadastroPage';
 
 const MENSAGEM_ERRO_LOGIN =
   'E-mail ou senha incorretos. Verifique os dados e tente novamente.';
+const MENSAGEM_CONTA_CRIADA = 'Conta criada. Entre com seu e-mail e senha.';
+
+type EstadoLogin = Partial<EstadoContaCriada> & Record<string, unknown>;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const idEmail = useId();
   const idSenha = useId();
   const idErro = useId();
@@ -24,6 +29,22 @@ export function LoginPage() {
   const [carregando, setCarregando] = useState(false);
   const enviando = useRef(false);
   const campoEmail = useRef<HTMLInputElement>(null);
+  const [contaCriada, setContaCriada] = useState(
+    () => (location.state as EstadoLogin | null)?.contaCriada === true,
+  );
+
+  const { pathname, search, hash } = location;
+  const state: unknown = location.state;
+  useEffect(() => {
+    const estado = state as EstadoLogin | null;
+    if (estado?.contaCriada !== true) return;
+    const resto: Record<string, unknown> = { ...estado };
+    delete resto.contaCriada;
+    void navigate(
+      { pathname, search, hash },
+      { replace: true, state: Object.keys(resto).length > 0 ? resto : null },
+    );
+  }, [state, pathname, search, hash, navigate]);
 
   useEffect(() => {
     if (erro) campoEmail.current?.focus();
@@ -33,6 +54,7 @@ export function LoginPage() {
     evento.preventDefault();
     if (enviando.current) return;
     enviando.current = true;
+    setContaCriada(false);
     setErro(false);
     setCarregando(true);
 
@@ -76,6 +98,10 @@ export function LoginPage() {
         <p className="text-center text-body-2 text-text-soft">
           Acesse sua conta para continuar
         </p>
+
+        {contaCriada && (
+          <FormAlert variante="sucesso">{MENSAGEM_CONTA_CRIADA}</FormAlert>
+        )}
 
         <Field id={idEmail} rotulo="E-mail">
           <Input
