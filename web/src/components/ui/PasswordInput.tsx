@@ -1,15 +1,25 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useRef, useState, type ComponentProps } from 'react';
 import { Input } from './Input';
 
-type PasswordInputProps = Omit<ComponentProps<'input'>, 'type' | 'ref'>;
+type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'>;
 
 export function PasswordInput({
   className = '',
+  ref,
   ...props
 }: PasswordInputProps) {
   const [visivel, setVisivel] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
+
+  const mesclarRef = useCallback(
+    (no: HTMLInputElement | null) => {
+      campo.current = no;
+      if (typeof ref === 'function') return ref(no);
+      if (ref) ref.current = no;
+    },
+    [ref],
+  );
 
   function alternar() {
     setVisivel((atual) => !atual);
@@ -22,7 +32,7 @@ export function PasswordInput({
     <div className="relative">
       <Input
         {...props}
-        ref={campo}
+        ref={mesclarRef}
         type={visivel ? 'text' : 'password'}
         className={`pr-10 ${className}`}
       />
