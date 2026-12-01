@@ -17,6 +17,7 @@ import {
   type Movimentacao,
 } from '../../lib/processos';
 import { Campo } from '../comunicacoes/CardComunicacao';
+import { BotaoResumir } from '../comunicacoes/Resumo';
 
 export function Breadcrumb() {
   return (
@@ -139,7 +140,10 @@ export function CardMovimentacao({
             {formatarData(movimentacao.dataDisponibilizacao)}
           </p>
         </Campo>
-        {movimentacao.transitouEmJulgado && <SeloTransito />}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {movimentacao.transitouEmJulgado && <SeloTransito />}
+          <BotaoResumir comunicacaoId={movimentacao.id} />
+        </div>
       </div>
       <Campo icone={UsersRound} rotulo="Destinatários">
         <p className="min-h-[1.2em] text-body-1">
