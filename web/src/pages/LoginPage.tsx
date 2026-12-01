@@ -6,8 +6,8 @@ import { Field } from '../components/ui/Field';
 import { FormAlert } from '../components/ui/FormAlert';
 import { Input } from '../components/ui/Input';
 import { PasswordInput } from '../components/ui/PasswordInput';
+import { useSessao } from '../app/sessao/contexto';
 import { requisitar } from '../lib/api';
-import { salvarToken } from '../lib/sessao';
 import type { EstadoContaCriada } from './CadastroPage';
 
 const MENSAGEM_ERRO_LOGIN =
@@ -19,6 +19,7 @@ type EstadoLogin = Partial<EstadoContaCriada> & Record<string, unknown>;
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { entrar: abrirSessao } = useSessao();
   const idEmail = useId();
   const idSenha = useId();
   const idErro = useId();
@@ -61,11 +62,11 @@ export function LoginPage() {
     try {
       const resposta = await requisitar<{ accessToken: string }>('auth/login', {
         method: 'POST',
+        publica: true,
         corpo: { email: email.trim(), senha },
       });
       if (!resposta?.accessToken) throw new Error('Resposta sem accessToken');
-      salvarToken(resposta.accessToken);
-      void navigate('/comunicacoes', { replace: true });
+      abrirSessao(resposta.accessToken);
     } catch {
       enviando.current = false;
       setCarregando(false);
