@@ -29,6 +29,8 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       PORT: 3000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RESUMO_MODELO: ${RESUMO_MODELO:-claude-opus-5-5}
     ports:
       - "${API_PORT:-3000}:3000"
 
