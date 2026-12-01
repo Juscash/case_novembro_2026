@@ -4,7 +4,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '../app/Providers';
 import { rotas } from '../app/rotas';
-import { lerToken } from '../lib/sessao';
+import { CHAVE_TOKEN, lerToken } from '../lib/sessao';
+import { tokenValido } from '../test/token';
 
 const ERRO =
   'E-mail ou senha incorretos. Verifique os dados e tente novamente.';
@@ -85,22 +86,24 @@ describe('LoginPage', () => {
       .spyOn(globalThis, 'fetch')
       .mockReturnValue(new Promise((r) => (responder = r)));
     const { router, usuario } = renderizarLogin();
+    const token = tokenValido();
 
     await preencherEEnviar(usuario);
 
     expect(botaoEntrar()).toBeDisabled();
     expect(botaoEntrar()).toHaveAttribute('aria-busy', 'true');
 
-    responder(json(200, { accessToken: 'token-jwt' }));
+    responder(json(200, { accessToken: token }));
     expect(
       await screen.findByRole('main', { name: 'Comunicações' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/comunicacoes');
-    expect(lerToken()).toBe('token-jwt');
+    expect(lerToken()).toBe(token);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://localhost:3000/auth/login');
     expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
     expect(JSON.parse(init?.body as string)).toEqual({
       email: 'carla@exemplo.com',
       senha: 'segredo123',
@@ -131,6 +134,21 @@ describe('LoginPage', () => {
     await screen.findByRole('alert');
     await usuario.type(campoEmail(), 'x');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('com um token antigo guardado, o POST /auth/login sai sem Authorization', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json(401, {}));
+    const { router, usuario } = renderizarLogin();
+    sessionStorage.setItem(CHAVE_TOKEN, tokenValido());
+
+    await preencherEEnviar(usuario);
+    await esperarEstadoDeErro();
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('com duplo clique, faz uma única requisição', async () => {
