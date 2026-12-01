@@ -1,3 +1,5 @@
+import { lerToken } from './sessao';
+
 export const API_URL_PADRAO = 'http://localhost:3000';
 
 export function obterApiUrl(): string {
@@ -28,6 +30,18 @@ export class ApiError extends Error {
 
 export interface OpcoesRequisicao extends Omit<RequestInit, 'body'> {
   corpo?: unknown;
+  publica?: boolean;
+}
+
+export type Tratador401 = (tokenEnviado: string) => void;
+
+let tratador401: Tratador401 | null = null;
+
+export function registrarTratador401(tratador: Tratador401): () => void {
+  tratador401 = tratador;
+  return () => {
+    if (tratador401 === tratador) tratador401 = null;
+  };
 }
 
 export function montarUrl(caminho: string): string {
@@ -36,24 +50,42 @@ export function montarUrl(caminho: string): string {
 
 export async function requisitar<T>(
   caminho: string,
-  { corpo, headers, ...opcoes }: OpcoesRequisicao = {},
+  { corpo, headers, publica = false, ...opcoes }: OpcoesRequisicao = {},
 ): Promise<T | undefined> {
   const cabecalhos = new Headers(headers);
   if (!cabecalhos.has('Accept')) cabecalhos.set('Accept', 'application/json');
   if (corpo !== undefined) cabecalhos.set('Content-Type', 'application/json');
   const body = corpo === undefined ? undefined : JSON.stringify(corpo);
 
+  let tokenEnviado: string | null = null;
+  if (!publica && !cabecalhos.has('Authorization')) {
+    const token = lerToken();
+    if (token) {
+      cabecalhos.set('Authorization', `Bearer ${token}`);
+      tokenEnviado = token;
+    }
+  }
+
   let resposta: Response;
-  let texto: string;
   try {
     resposta = await fetch(montarUrl(caminho), {
       ...opcoes,
       headers: cabecalhos,
       body,
     });
-    texto = await resposta.text();
   } catch (erro) {
     throw new ApiError(0, erro, { cause: erro });
+  }
+
+  if (resposta.status === 401 && tokenEnviado !== null) {
+    tratador401?.(tokenEnviado);
+  }
+
+  let texto: string;
+  try {
+    texto = await resposta.text();
+  } catch (erro) {
+    throw new ApiError(resposta.status, erro, { cause: erro });
   }
 
   if (!texto) {
