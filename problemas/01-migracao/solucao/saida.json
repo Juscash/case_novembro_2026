@@ -1,0 +1,208 @@
+{
+  "clientes": [
+    {
+      "cpf": "15184715606",
+      "nome": "Beatriz Rocha"
+    },
+    {
+      "cpf": "17777786890",
+      "nome": "Rafael Gomes"
+    },
+    {
+      "cpf": "26197306948",
+      "nome": "Paula Silva Santos"
+    },
+    {
+      "cpf": "44771278202",
+      "nome": "Amélia Mascarenhas Macedo"
+    },
+    {
+      "cpf": "79893557283",
+      "nome": "Carlos Pereira"
+    }
+  ],
+  "processos": [
+    {
+      "numero_cnj": "36020383720218130089",
+      "tribunal_sigla": "TJMG",
+      "classe": "Execução de título extrajudicial"
+    },
+    {
+      "numero_cnj": "40376561720214030565",
+      "tribunal_sigla": "TRF3",
+      "classe": "Cumprimento de sentença contra a Fazenda Pública"
+    },
+    {
+      "numero_cnj": "71222519020215020580",
+      "tribunal_sigla": "TRT2",
+      "classe": "Ação trabalhista - rito ordinário"
+    },
+    {
+      "numero_cnj": "89906097220218260375",
+      "tribunal_sigla": "TJSP",
+      "classe": "Procedimento comum"
+    },
+    {
+      "numero_cnj": "97775615820218190520",
+      "tribunal_sigla": "TJRJ",
+      "classe": "Cumprimento de sentença"
+    }
+  ],
+  "negocios": [
+    {
+      "legado_id": 1001,
+      "numero_cnj": "89906097220218260375",
+      "cliente_cpf": "44771278202",
+      "valor_bruto_centavos": 1500000,
+      "desagio_percentual": "30.00",
+      "status": "CONCLUIDO",
+      "data_compra": "2025-08-15"
+    },
+    {
+      "legado_id": 1002,
+      "numero_cnj": "89906097220218260375",
+      "cliente_cpf": "26197306948",
+      "valor_bruto_centavos": 1500000,
+      "desagio_percentual": "25.00",
+      "status": "EM_ANDAMENTO",
+      "data_compra": "2025-09-02"
+    },
+    {
+      "legado_id": 1003,
+      "numero_cnj": "97775615820218190520",
+      "cliente_cpf": "44771278202",
+      "valor_bruto_centavos": 123450,
+      "desagio_percentual": "30.00",
+      "status": "CONCLUIDO",
+      "data_compra": "2025-08-15"
+    },
+    {
+      "legado_id": 1005,
+      "numero_cnj": "36020383720218130089",
+      "cliente_cpf": "79893557283",
+      "valor_bruto_centavos": 4230010,
+      "desagio_percentual": "35.00",
+      "status": "EM_ANDAMENTO",
+      "data_compra": "2025-07-30"
+    },
+    {
+      "legado_id": 1007,
+      "numero_cnj": "40376561720214030565",
+      "cliente_cpf": "26197306948",
+      "valor_bruto_centavos": 250000,
+      "desagio_percentual": "30.00",
+      "status": "CANCELADO",
+      "data_compra": null
+    },
+    {
+      "legado_id": 1008,
+      "numero_cnj": "71222519020215020580",
+      "cliente_cpf": "17777786890",
+      "valor_bruto_centavos": null,
+      "desagio_percentual": "15.00",
+      "status": "PERDIDO",
+      "data_compra": null
+    },
+    {
+      "legado_id": 1010,
+      "numero_cnj": "89906097220218260375",
+      "cliente_cpf": "44771278202",
+      "valor_bruto_centavos": 1500000,
+      "desagio_percentual": "30.00",
+      "status": "CONCLUIDO",
+      "data_compra": "2025-08-15"
+    },
+    {
+      "legado_id": 1011,
+      "numero_cnj": "97775615820218190520",
+      "cliente_cpf": "15184715606",
+      "valor_bruto_centavos": 475000,
+      "desagio_percentual": "30.50",
+      "status": "EM_ANDAMENTO",
+      "data_compra": "2025-09-05"
+    },
+    {
+      "legado_id": 1012,
+      "numero_cnj": "36020383720218130089",
+      "cliente_cpf": "79893557283",
+      "valor_bruto_centavos": 1200000,
+      "desagio_percentual": "30.00",
+      "status": "EM_ANDAMENTO",
+      "data_compra": "2025-09-15"
+    }
+  ],
+  "rejeitados": [
+    {
+      "legado_id": "1004",
+      "motivo": "número CNJ inválido: 'ver anexo'"
+    },
+    {
+      "legado_id": "1006",
+      "motivo": "CPF inválido (dígitos repetidos): '111.111.111-11'"
+    },
+    {
+      "legado_id": "1009",
+      "motivo": "status sem de-para: 'Aguardando assistente'"
+    },
+    {
+      "legado_id": "1013",
+      "motivo": "número CNJ inválido: '0001234-56.2021.8.26'"
+    }
+  ],
+  "avisos": [
+    {
+      "legado_id": 1001,
+      "campo": "negocio",
+      "valor_original": "1001",
+      "decisao": "possível duplicidade com o legado_id 1010: migrado, conferir com o negócio"
+    },
+    {
+      "legado_id": 1002,
+      "campo": "valor_bruto",
+      "valor_original": "15.000",
+      "decisao": "ponto lido como milhar: conferir"
+    },
+    {
+      "legado_id": 1003,
+      "campo": "valor_bruto",
+      "valor_original": "1234.5",
+      "decisao": "ponto lido como decimal: conferir"
+    },
+    {
+      "legado_id": 1003,
+      "campo": "desagio",
+      "valor_original": "0,3",
+      "decisao": "fração sem %: lida como percentual x100"
+    },
+    {
+      "legado_id": 1005,
+      "campo": "tribunal",
+      "valor_original": "TJXX",
+      "decisao": "usado TJMG, do número CNJ"
+    },
+    {
+      "legado_id": 1007,
+      "campo": "data_compra",
+      "valor_original": "0000-00-00",
+      "decisao": "data inválida: gravada como nula"
+    },
+    {
+      "legado_id": 1008,
+      "campo": "valor_bruto",
+      "valor_original": "",
+      "decisao": "vazio: gravado como nulo"
+    },
+    {
+      "legado_id": 1008,
+      "campo": "data_compra",
+      "valor_original": "31/02/2025",
+      "decisao": "data inválida: gravada como nula"
+    },
+    {
+      "legado_id": 1010,
+      "campo": "negocio",
+      "valor_original": "1010",
+      "decisao": "possível duplicidade com o legado_id 1001: migrado, conferir com o negócio"
+    }
+  ]
+}
