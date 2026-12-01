@@ -12,6 +12,8 @@ describe('validateEnv', () => {
       JWT_EXPIRES_IN: '8h',
       CORS_ORIGIN: '',
       PORT: 3000,
+      ANTHROPIC_API_KEY: '',
+      RESUMO_MODELO: 'claude-opus-5-5',
     });
   });
 
