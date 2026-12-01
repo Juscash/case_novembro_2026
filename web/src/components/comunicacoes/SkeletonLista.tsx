@@ -15,7 +15,7 @@ function Bloco() {
   );
 }
 
-export function SkeletonLista() {
+export function SkeletonLista({ completo = true }: { completo?: boolean }) {
   return (
     <div
       role="status"
@@ -23,10 +23,18 @@ export function SkeletonLista() {
       aria-label="Carregando comunicações"
       className="flex flex-col gap-4"
     >
-      <div className={`flex flex-col gap-2 ${CARTAO}`}>
-        <Linha className="w-[260px]" />
-        <Linha className="w-[616px] max-w-full" />
-      </div>
+      {completo && (
+        <>
+          <div className={`flex flex-col gap-2 ${CARTAO}`}>
+            <Linha className="w-[260px]" />
+            <Linha className="w-[616px] max-w-full" />
+          </div>
+          <div className={`flex gap-4 ${CARTAO}`}>
+            <Linha className="w-[922px] min-w-0 shrink" />
+            <Linha className="w-[260px] shrink-0" />
+          </div>
+        </>
+      )}
       {[0, 1].map((i) => (
         <div key={i} className={`flex flex-col gap-2 ${CARTAO}`}>
           <div className="grid grid-cols-2">

@@ -27,6 +27,20 @@ export interface PaginaComunicacoes {
   totalPages: number;
 }
 
+export interface Filtros {
+  numeroProcesso?: string;
+  tribunal?: string;
+  dataInicio?: string;
+  dataFim?: string;
+}
+
+const CHAVES_FILTRO = [
+  'numeroProcesso',
+  'tribunal',
+  'dataInicio',
+  'dataFim',
+] as const;
+
 export function lerPagina(parametros: URLSearchParams): number {
   const valor = parametros.get('page');
   if (valor === null || !/^\d+$/.test(valor)) return 1;
@@ -45,16 +59,83 @@ export function buscaDaPagina(
   return texto ? `?${texto}` : '';
 }
 
-export function chaveComunicacoes(pagina: number) {
-  return ['comunicacoes', { page: pagina }] as const;
+export function normalizarNumeroProcesso(texto: string): string | null {
+  const limpo = texto.trim();
+  if (!/^[\d.-]+$/.test(limpo)) return null;
+  const d = limpo.replace(/\D/g, '');
+  if (d.length !== 20) return null;
+  return `${d.slice(0, 7)}-${d.slice(7, 9)}.${d.slice(9, 13)}.${d.slice(13, 14)}.${d.slice(14, 16)}.${d.slice(16)}`;
+}
+
+export function dataIsoValida(texto: string): boolean {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+  if (!partes) return false;
+  const [ano, mes, dia] = partes.slice(1).map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return (
+    data.getUTCFullYear() === ano &&
+    data.getUTCMonth() === mes - 1 &&
+    data.getUTCDate() === dia
+  );
+}
+
+export function lerFiltros(parametros: URLSearchParams): Filtros {
+  const filtros: Filtros = {};
+  const numero = parametros.get('numeroProcesso');
+  const normalizado = numero ? normalizarNumeroProcesso(numero) : null;
+  if (normalizado) filtros.numeroProcesso = normalizado;
+
+  const tribunal = parametros.get('tribunal')?.trim();
+  if (tribunal && /^[A-Za-z0-9]{2,10}$/.test(tribunal)) {
+    filtros.tribunal = tribunal.toUpperCase();
+  }
+
+  const inicio = parametros.get('dataInicio');
+  const fim = parametros.get('dataFim');
+  if (
+    inicio &&
+    fim &&
+    dataIsoValida(inicio) &&
+    dataIsoValida(fim) &&
+    inicio <= fim
+  ) {
+    filtros.dataInicio = inicio;
+    filtros.dataFim = fim;
+  }
+  return filtros;
+}
+
+export function buscaComFiltros(
+  parametros: URLSearchParams,
+  filtros: Filtros,
+): string {
+  const nova = new URLSearchParams(parametros);
+  for (const chave of CHAVES_FILTRO) {
+    const valor = filtros[chave];
+    if (valor) nova.set(chave, valor);
+    else nova.delete(chave);
+  }
+  nova.delete('page');
+  const texto = nova.toString();
+  return texto ? `?${texto}` : '';
+}
+
+export function chaveComunicacoes(pagina: number, filtros: Filtros = {}) {
+  return ['comunicacoes', { page: pagina, ...filtros }] as const;
 }
 
 export async function buscarComunicacoes(
   pagina: number,
+  filtros: Filtros = {},
   signal?: AbortSignal,
 ): Promise<PaginaComunicacoes> {
+  const parametros = new URLSearchParams({ page: String(pagina) });
+  for (const chave of CHAVES_FILTRO) {
+    const valor = filtros[chave];
+    if (valor) parametros.set(chave, valor);
+  }
   const resposta = await requisitar<PaginaComunicacoes>(
-    `comunicacoes?${new URLSearchParams({ page: String(pagina) })}`,
+    `comunicacoes?${parametros}`,
     { signal },
   );
   if (!resposta || !Array.isArray(resposta.items)) {
@@ -68,6 +149,17 @@ export function formatarData(data: string): string {
   if (!partes) return data;
   const [, ano, mes, dia] = partes;
   return `${dia}/${mes}/${ano}`;
+}
+
+export function dataParaIso(data: Date): string {
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+export function isoParaData(iso: string): Date {
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  return new Date(ano, mes - 1, dia);
 }
 
 export type ItemPaginacao = number | 'reticencias';

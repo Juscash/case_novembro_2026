@@ -1,18 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, type Ref } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
 import { CardComunicacao } from '../components/comunicacoes/CardComunicacao';
 import {
   EstadoErro,
   EstadoVazio,
 } from '../components/comunicacoes/EstadoLista';
+import { FiltrosComunicacoes } from '../components/comunicacoes/Filtros';
 import { Paginacao } from '../components/comunicacoes/Paginacao';
 import { SkeletonLista } from '../components/comunicacoes/SkeletonLista';
 import {
+  buscaComFiltros,
   buscaDaPagina,
   buscarComunicacoes,
   chaveComunicacoes,
+  lerFiltros,
   lerPagina,
+  type Filtros,
 } from '../lib/comunicacoes';
 
 const DESCRICAO =
@@ -36,34 +45,52 @@ function Cabecalho({ refTitulo }: { refTitulo: Ref<HTMLHeadingElement> }) {
 export function ComunicacoesPage() {
   const [parametros] = useSearchParams();
   const { pathname } = useLocation();
+  const navegar = useNavigate();
   const pagina = lerPagina(parametros);
+  const filtros = lerFiltros(parametros);
+  const chaveFiltros = JSON.stringify(filtros);
   const topo = useRef<HTMLElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const paginaAnterior = useRef(pagina);
+  const filtrosAnteriores = useRef(chaveFiltros);
   const focoPendente = useRef(false);
 
   const consulta = useQuery({
-    queryKey: chaveComunicacoes(pagina),
-    queryFn: ({ signal }) => buscarComunicacoes(pagina, signal),
+    queryKey: chaveComunicacoes(pagina, filtros),
+    queryFn: ({ signal }) => buscarComunicacoes(pagina, filtros, signal),
   });
   const { data, isPending } = consulta;
 
   const carregando = isPending;
+
+  const [jaCarregou, setJaCarregou] = useState(false);
+  if (!carregando && !jaCarregou) setJaCarregou(true);
 
   useEffect(() => {
     topo.current?.scrollIntoView?.({ block: 'start' });
   }, [pagina]);
 
   useEffect(() => {
+    const filtrosMudaram = filtrosAnteriores.current !== chaveFiltros;
     if (paginaAnterior.current !== pagina) {
       paginaAnterior.current = pagina;
-      focoPendente.current = true;
+      focoPendente.current = !filtrosMudaram;
+    } else if (filtrosMudaram) {
+      focoPendente.current = false;
     }
+    filtrosAnteriores.current = chaveFiltros;
     if (focoPendente.current && !carregando) {
       focoPendente.current = false;
       titulo.current?.focus();
     }
-  }, [pagina, carregando]);
+  }, [pagina, chaveFiltros, carregando]);
+
+  function aoMudarFiltros(mudanca: Partial<Filtros>) {
+    void navegar({
+      pathname,
+      search: buscaComFiltros(parametros, { ...filtros, ...mudanca }),
+    });
+  }
 
   if (data && data.totalPages > 0 && pagina > data.totalPages) {
     return (
@@ -74,27 +101,16 @@ export function ComunicacoesPage() {
     );
   }
 
-  let corpo;
+  let lista;
   if (carregando) {
-    corpo = <SkeletonLista />;
+    lista = <SkeletonLista completo={false} />;
   } else if (!data) {
-    corpo = (
-      <>
-        <Cabecalho refTitulo={titulo} />
-        <EstadoErro aoTentarNovamente={() => void consulta.refetch()} />
-      </>
-    );
+    lista = <EstadoErro aoTentarNovamente={() => void consulta.refetch()} />;
   } else if (data.items.length === 0) {
-    corpo = (
-      <>
-        <Cabecalho refTitulo={titulo} />
-        <EstadoVazio />
-      </>
-    );
+    lista = <EstadoVazio />;
   } else {
-    corpo = (
+    lista = (
       <>
-        <Cabecalho refTitulo={titulo} />
         {data.items.map((comunicacao) => (
           <CardComunicacao key={comunicacao.id} comunicacao={comunicacao} />
         ))}
@@ -109,7 +125,15 @@ export function ComunicacoesPage() {
       aria-label="Comunicações"
       className="flex flex-col gap-4 p-6"
     >
-      {corpo}
+      {!jaCarregou ? (
+        <SkeletonLista />
+      ) : (
+        <>
+          <Cabecalho refTitulo={titulo} />
+          <FiltrosComunicacoes filtros={filtros} aoMudar={aoMudarFiltros} />
+          {lista}
+        </>
+      )}
     </main>
   );
 }
