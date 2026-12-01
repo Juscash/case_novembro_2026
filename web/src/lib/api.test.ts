@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   API_URL_PADRAO,
   ApiError,
   montarUrl,
   obterApiUrl,
+  registrarTratador401,
   requisitar,
 } from './api';
+import { salvarToken } from './sessao';
 
 function responderCom(resposta: Response) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(resposta);
@@ -147,18 +149,141 @@ describe('cliente HTTP', () => {
     expect((erro as ApiError).cause).toBe(falha);
   });
 
-  it('lança ApiError com status 0 quando a conexão cai durante a leitura do corpo', async () => {
+  it.each([[200], [503]])(
+    'preserva o status %i quando a conexão cai durante a leitura do corpo',
+    async (status) => {
+      vi.stubEnv('VITE_API_URL', '');
+      const falha = new TypeError('network error');
+      const resposta = new Response('{}', { status });
+      vi.spyOn(resposta, 'text').mockRejectedValue(falha);
+      responderCom(resposta);
+
+      const erro = await capturar(requisitar('comunicacoes'));
+      expect(erro).toBeInstanceOf(ApiError);
+      expect((erro as ApiError).status).toBe(status);
+      expect((erro as ApiError).erroDeRede).toBe(false);
+      expect((erro as ApiError).corpo).toBe(falha);
+      expect((erro as ApiError).cause).toBe(falha);
+    },
+  );
+});
+
+describe('cliente HTTP — Bearer e 401', () => {
+  let desfazer: (() => void) | undefined;
+
+  beforeEach(() => {
+    sessionStorage.clear();
     vi.stubEnv('VITE_API_URL', '');
-    const falha = new TypeError('network error');
-    const resposta = new Response('{}', { status: 200 });
-    vi.spyOn(resposta, 'text').mockRejectedValue(falha);
+  });
+
+  afterEach(() => {
+    desfazer?.();
+    desfazer = undefined;
+  });
+
+  function autorizacaoEnviada(fetchMock: ReturnType<typeof responderCom>) {
+    const [, init] = fetchMock.mock.calls[0];
+    return new Headers(init?.headers).get('Authorization');
+  }
+
+  it('injeta o Bearer do token guardado nas chamadas protegidas', async () => {
+    salvarToken('tok.en.1');
+    const fetchMock = responderCom(new Response('[]', { status: 200 }));
+
+    await requisitar('comunicacoes');
+    expect(autorizacaoEnviada(fetchMock)).toBe('Bearer tok.en.1');
+  });
+
+  it('sem token guardado, não envia Authorization', async () => {
+    const fetchMock = responderCom(new Response('[]', { status: 200 }));
+
+    await requisitar('comunicacoes');
+    expect(autorizacaoEnviada(fetchMock)).toBeNull();
+  });
+
+  it('chamada pública sai sem Authorization mesmo com token guardado', async () => {
+    salvarToken('tok.en.antigo');
+    const fetchMock = responderCom(new Response('{}', { status: 200 }));
+
+    await requisitar('auth/login', {
+      method: 'POST',
+      publica: true,
+      corpo: { email: 'a@b.com', senha: 'x' },
+    });
+
+    expect(autorizacaoEnviada(fetchMock)).toBeNull();
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init).not.toHaveProperty('publica');
+  });
+
+  it('com token guardado, o Authorization de quem chama é mantido e o 401 dele não chama o tratador', async () => {
+    salvarToken('tok.en.1');
+    const tratador = vi.fn();
+    desfazer = registrarTratador401(tratador);
+    const fetchMock = responderCom(new Response(null, { status: 401 }));
+
+    const erro = await capturar(
+      requisitar('comunicacoes', { headers: { Authorization: 'Bearer abc' } }),
+    );
+    expect((erro as ApiError).status).toBe(401);
+    expect(autorizacaoEnviada(fetchMock)).toBe('Bearer abc');
+    expect(tratador).not.toHaveBeenCalled();
+  });
+
+  it('401 de uma requisição com Bearer chama o tratador com o token enviado', async () => {
+    salvarToken('tok.en.1');
+    const tratador = vi.fn();
+    desfazer = registrarTratador401(tratador);
+    responderCom(new Response(null, { status: 401 }));
+
+    const erro = await capturar(requisitar('comunicacoes'));
+    expect((erro as ApiError).status).toBe(401);
+    expect(tratador).toHaveBeenCalledTimes(1);
+    expect(tratador).toHaveBeenCalledWith('tok.en.1');
+  });
+
+  it('401 com falha na leitura do corpo também chama o tratador e preserva o status', async () => {
+    salvarToken('tok.en.1');
+    const tratador = vi.fn();
+    desfazer = registrarTratador401(tratador);
+    const resposta = new Response('{}', { status: 401 });
+    vi.spyOn(resposta, 'text').mockRejectedValue(new TypeError('network'));
     responderCom(resposta);
 
     const erro = await capturar(requisitar('comunicacoes'));
-    expect(erro).toBeInstanceOf(ApiError);
-    expect((erro as ApiError).status).toBe(0);
-    expect((erro as ApiError).erroDeRede).toBe(true);
-    expect((erro as ApiError).corpo).toBe(falha);
-    expect((erro as ApiError).cause).toBe(falha);
+    expect((erro as ApiError).status).toBe(401);
+    expect(tratador).toHaveBeenCalledTimes(1);
+  });
+
+  it('401 de uma requisição sem Bearer (pública ou sem token) não chama o tratador', async () => {
+    const tratador = vi.fn();
+    desfazer = registrarTratador401(tratador);
+    responderCom(new Response(null, { status: 401 }));
+
+    await capturar(requisitar('comunicacoes'));
+    salvarToken('tok.en.antigo');
+    await capturar(requisitar('auth/login', { method: 'POST', publica: true }));
+
+    expect(tratador).not.toHaveBeenCalled();
+  });
+
+  it('outros status com Bearer não chamam o tratador', async () => {
+    salvarToken('tok.en.1');
+    const tratador = vi.fn();
+    desfazer = registrarTratador401(tratador);
+    responderCom(new Response(null, { status: 403 }));
+
+    await capturar(requisitar('comunicacoes'));
+    expect(tratador).not.toHaveBeenCalled();
+  });
+
+  it('desfazer o registro desliga o tratador', async () => {
+    salvarToken('tok.en.1');
+    const tratador = vi.fn();
+    registrarTratador401(tratador)();
+    responderCom(new Response(null, { status: 401 }));
+
+    await capturar(requisitar('comunicacoes'));
+    expect(tratador).not.toHaveBeenCalled();
   });
 });
