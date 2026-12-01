@@ -51,7 +51,10 @@ export function Paginacao({
   if (totalPaginas <= 1) return null;
 
   return (
-    <nav aria-label="Paginação" className="flex items-center justify-end gap-1">
+    <nav
+      aria-label="Paginação"
+      className="flex flex-wrap items-center justify-end gap-1"
+    >
       <Extremo pagina={atual - 1} desabilitado={atual <= 1}>
         <ChevronLeft className="size-3" aria-hidden="true" />
         Anterior

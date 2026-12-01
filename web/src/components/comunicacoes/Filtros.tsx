@@ -120,7 +120,7 @@ function SeletorTribunal({
   });
 
   return (
-    <div className="relative flex h-control shrink-0 items-center gap-2 rounded-xl border border-border bg-surface py-2 pr-2 pl-3 has-[select:focus-visible]:shadow-focus">
+    <div className="relative flex h-control w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-border bg-surface py-2 pr-2 pl-3 has-[select:focus-visible]:shadow-focus m:w-auto m:justify-start">
       <span
         className={`text-body-2 whitespace-nowrap ${valor ? 'text-text' : 'text-text-soft'}`}
         aria-hidden="true"
@@ -245,7 +245,7 @@ function SeletorPeriodo({
       : 'Data inicial - Data final';
 
   return (
-    <div ref={raiz} className="relative shrink-0">
+    <div ref={raiz} className="relative w-full shrink-0 m:w-auto">
       <div className="flex h-control items-center rounded-xl border border-border bg-surface">
         <button
           ref={gatilho}
@@ -255,7 +255,7 @@ function SeletorPeriodo({
           aria-controls={aberto ? idPopover : undefined}
           aria-label={`Período: ${texto}`}
           onClick={() => (aberto ? fechar(false) : setAberto(true))}
-          className={`flex h-full cursor-pointer items-center gap-2 rounded-xl py-2 pl-3 text-body-2 whitespace-nowrap outline-none focus-visible:shadow-focus ${inicio && fim ? 'pr-1 text-text' : 'pr-3 text-text-soft'}`}
+          className={`flex h-full flex-1 cursor-pointer items-center gap-2 rounded-xl py-2 pl-3 text-body-2 whitespace-nowrap outline-none m:flex-none focus-visible:shadow-focus ${inicio && fim ? 'pr-1 text-text' : 'pr-3 text-text-soft'}`}
         >
           <span className="flex size-5 items-center justify-center text-text">
             <CalendarDays className="size-4" aria-hidden="true" />
@@ -285,7 +285,7 @@ function SeletorPeriodo({
           aria-modal="true"
           aria-label="Escolher período"
           onKeyDown={aoTeclar}
-          className="absolute top-full right-px z-20 mt-px rounded-xl border border-border bg-surface p-3.5 shadow-m"
+          className="absolute top-full right-px z-20 mt-px max-w-[calc(100vw-48px)] rounded-xl border border-border bg-surface p-3.5 shadow-m"
         >
           <Calendario
             selecionado={selecionado}
@@ -308,7 +308,7 @@ export function FiltrosComunicacoes({
   return (
     <section
       aria-label="Filtros"
-      className="-m-px flex items-start gap-4 rounded-xl border border-border bg-surface p-6 shadow-xs"
+      className="-m-px flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-xs m:flex-row m:items-start"
     >
       <BuscaProcesso valor={filtros.numeroProcesso} aoMudar={aoMudar} />
       <SeletorTribunal valor={filtros.tribunal} aoMudar={aoMudar} />

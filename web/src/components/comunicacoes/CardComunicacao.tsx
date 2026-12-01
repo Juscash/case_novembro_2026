@@ -50,7 +50,7 @@ export function CardComunicacao({ comunicacao }: { comunicacao: Comunicacao }) {
 
   return (
     <article className="relative -m-px flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 text-text shadow-xs hover:shadow-m has-[a:focus-visible]:shadow-focus">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 s:grid-cols-2">
         <Campo icone={Scale} rotulo="Processo">
           <h2 className="text-body-1">
             <Link
@@ -68,7 +68,7 @@ export function CardComunicacao({ comunicacao }: { comunicacao: Comunicacao }) {
         </Campo>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 s:grid-cols-2">
         <Campo icone={Gavel} rotulo="Tribunal">
           <p className="text-body-1">{comunicacao.siglaTribunal}</p>
         </Campo>

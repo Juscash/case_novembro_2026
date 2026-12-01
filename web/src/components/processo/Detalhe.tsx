@@ -53,7 +53,12 @@ export function SeloTransito() {
 }
 
 function Separador() {
-  return <span aria-hidden="true" className="h-[18px] w-px bg-border" />;
+  return (
+    <span
+      aria-hidden="true"
+      className="hidden h-[18px] w-px bg-border m:block"
+    />
+  );
 }
 
 export function CabecalhoProcesso({
@@ -66,17 +71,17 @@ export function CabecalhoProcesso({
   const nomes = processo.destinatarios.map((d) => d.nome).join(', ');
   return (
     <section className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-[23px] text-text shadow-xs">
-      <div className="flex items-center justify-between gap-6">
+      <div className="flex flex-col items-start gap-2 m:flex-row m:items-center m:justify-between m:gap-6">
         <h1
           ref={refTitulo}
           tabIndex={-1}
-          className="rounded-md text-heading-6 font-bold outline-none focus-visible:shadow-focus"
+          className="rounded-md text-heading-6 font-bold break-words outline-none focus-visible:shadow-focus"
         >
           {processo.numeroMascara} - {processo.classe}
         </h1>
         {processo.transitouEmJulgado && <SeloTransito />}
       </div>
-      <dl className="flex items-center gap-4 text-body-1">
+      <dl className="flex flex-col items-start gap-2 text-body-1 m:flex-row m:items-center m:gap-4">
         <div className="flex items-center gap-3">
           <dt className="flex">
             <Scale className="size-4" aria-hidden="true" />
@@ -90,7 +95,7 @@ export function CabecalhoProcesso({
             <UsersRound className="size-4" aria-hidden="true" />
             <span className="sr-only">Destinatários</span>
           </dt>
-          <dd className="min-w-0">{nomes}</dd>
+          <dd className="min-w-0 break-words">{nomes}</dd>
         </div>
         <Separador />
         <div className="flex shrink-0 items-center gap-3">
@@ -181,15 +186,15 @@ export function SkeletonDetalhe() {
       {[0, 1].map((i) => (
         <div key={i} className={`flex flex-col gap-4 ${CARTAO}`}>
           <div className="flex flex-col gap-2">
-            <Linha className="w-[160px]" />
-            <Linha className="w-[207px]" />
+            <Linha className="w-[160px] max-w-full" />
+            <Linha className="w-[207px] max-w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <Linha className="w-[260px]" />
+            <Linha className="w-[260px] max-w-full" />
             <Linha className="w-full" />
           </div>
           <div className="flex flex-col gap-2">
-            <Linha className="w-[260px]" />
+            <Linha className="w-[260px] max-w-full" />
             <Linha className="w-full" />
             <Linha className="w-full" />
             <Linha className="w-2/3" />

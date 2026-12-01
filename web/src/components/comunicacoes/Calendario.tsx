@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import { ptBR } from 'react-day-picker/locale';
+import { CONSULTA_CALENDARIO_ESTREITO, useMidia } from '../../lib/useMidia';
 
 const MESES = [
   'Janeiro',
@@ -30,13 +31,14 @@ export function Calendario({
   mesInicial: Date;
   aoClicarDia: (dia: Date) => void;
 }) {
+  const estreito = useMidia(CONSULTA_CALENDARIO_ESTREITO);
   return (
     <DayPicker
       mode="range"
       selected={selecionado}
       onDayClick={aoClicarDia}
       onSelect={() => {}}
-      numberOfMonths={2}
+      numberOfMonths={estreito ? 1 : 2}
       defaultMonth={mesInicial}
       navLayout="around"
       showOutsideDays
