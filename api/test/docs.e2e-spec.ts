@@ -74,7 +74,7 @@ describe('Documentação OpenAPI (e2e)', () => {
     expect(doc.info.title).toBe('JusCash Comunicações API');
   });
 
-  it('documenta exatamente as 5 rotas do contrato', () => {
+  it('documenta exatamente as 5 rotas do contrato e a rota bônus de resumo', () => {
     const rotas = Object.entries(doc.paths)
       .flatMap(([path, metodos]) =>
         Object.keys(metodos).map((m) => `${m.toUpperCase()} ${path}`),
@@ -87,6 +87,7 @@ describe('Documentação OpenAPI (e2e)', () => {
         'GET /tribunais',
         'GET /comunicacoes',
         'GET /processos/{numero}',
+        'POST /comunicacoes/{id}/resumo',
       ].sort(),
     );
   });
@@ -113,6 +114,7 @@ describe('Documentação OpenAPI (e2e)', () => {
       ['/tribunais', 'get'],
       ['/comunicacoes', 'get'],
       ['/processos/{numero}', 'get'],
+      ['/comunicacoes/{id}/resumo', 'post'],
     ]) {
       expect(operacao(path, metodo).security).toEqual([{ [nome]: [] }]);
     }
