@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import {
   Navigate,
+  NavigationType,
   useLocation,
   useNavigate,
+  useNavigationType,
   useSearchParams,
 } from 'react-router';
 import { CardComunicacao } from '../components/comunicacoes/CardComunicacao';
@@ -54,6 +56,7 @@ export function ComunicacoesPage() {
   const paginaAnterior = useRef(pagina);
   const filtrosAnteriores = useRef(chaveFiltros);
   const focoPendente = useRef(false);
+  const tipoNavegacao = useNavigationType();
 
   const consulta = useQuery({
     queryKey: chaveComunicacoes(pagina, filtros),
@@ -74,7 +77,8 @@ export function ComunicacoesPage() {
     const filtrosMudaram = filtrosAnteriores.current !== chaveFiltros;
     if (paginaAnterior.current !== pagina) {
       paginaAnterior.current = pagina;
-      focoPendente.current = !filtrosMudaram;
+      focoPendente.current =
+        !filtrosMudaram && tipoNavegacao !== NavigationType.Replace;
     } else if (filtrosMudaram) {
       focoPendente.current = false;
     }
@@ -83,7 +87,7 @@ export function ComunicacoesPage() {
       focoPendente.current = false;
       titulo.current?.focus();
     }
-  }, [pagina, chaveFiltros, carregando]);
+  }, [pagina, chaveFiltros, carregando, tipoNavegacao]);
 
   function aoMudarFiltros(mudanca: Partial<Filtros>) {
     void navegar({

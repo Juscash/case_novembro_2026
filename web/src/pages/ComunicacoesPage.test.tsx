@@ -773,6 +773,9 @@ describe('ComunicacoesPage', () => {
       ).toBeInTheDocument();
       expect(busca(router)).toBe('?page=12');
       expect(router.state.historyAction).toBe('REPLACE');
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Comunicações' }),
+      ).not.toHaveFocus();
       expect(paginasChamadas(fetchMock)).toEqual(['99', '12']);
       expect(
         screen.queryByText('Nenhuma comunicação encontrada'),

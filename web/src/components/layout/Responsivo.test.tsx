@@ -222,13 +222,81 @@ describe('Responsividade (3.9)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('abaixo de 640px, o calendário mostra 1 mês', async () => {
+  it('a gaveta aberta fecha quando a rota muda por fora dela (Voltar do navegador)', async () => {
+    simularLargura([CONSULTA_MOVEL, CONSULTA_SEM_FOTO]);
+    const { router, usuario } = renderizarEm('/processos/1');
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Abrir menu' }),
+    );
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+
+    await act(() => router.navigate('/comunicacoes'));
+
+    expect(
+      await screen.findByText('Nenhuma comunicação encontrada'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Menu' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('na troca de largura, o texto digitado e o período aberto continuam; o calendário vai para o mês da data final', async () => {
+    let largura = 1024;
+    const ouvintes = new Set<() => void>();
+    const limites: Record<string, number> = {
+      [CONSULTA_MOVEL]: 768,
+      [CONSULTA_SEM_FOTO]: 1024,
+      [CONSULTA_CALENDARIO_ESTREITO]: 640,
+    };
+    vi.stubGlobal('matchMedia', (consulta: string) => ({
+      get matches() {
+        return largura < limites[consulta];
+      },
+      media: consulta,
+      addEventListener: (_: string, ouvinte: () => void) =>
+        ouvintes.add(ouvinte),
+      removeEventListener: (_: string, ouvinte: () => void) =>
+        ouvintes.delete(ouvinte),
+    }));
+    const mudarLargura = (nova: number) =>
+      act(() => {
+        largura = nova;
+        ouvintes.forEach((ouvinte) => ouvinte());
+      });
+    const { usuario } = renderizarEm(
+      '/comunicacoes?dataInicio=2025-02-01&dataFim=2025-02-20',
+    );
+    await screen.findByText('Nenhuma comunicação encontrada');
+    const campo = screen.getByRole('textbox', {
+      name: 'Buscar por número do processo',
+    });
+    await usuario.type(campo, '123');
+    await usuario.click(screen.getByRole('button', { name: /^Período/ }));
+    const dialogo = await screen.findByRole('dialog', {
+      name: 'Escolher período',
+    });
+    expect(within(dialogo).getAllByRole('grid')).toHaveLength(2);
+    expect(within(dialogo).getByText('Janeiro 2025')).toBeInTheDocument();
+
+    mudarLargura(430);
+
+    expect(
+      screen.getByRole('textbox', { name: 'Buscar por número do processo' }),
+    ).toHaveValue('123');
+    const aberto = screen.getByRole('dialog', { name: 'Escolher período' });
+    expect(within(aberto).getAllByRole('grid')).toHaveLength(1);
+    expect(within(aberto).getByText('Fevereiro 2025')).toBeInTheDocument();
+  });
+
+  it('abaixo de 640px, o calendário mostra 1 mês: o da data final', async () => {
     simularLargura([
       CONSULTA_CALENDARIO_ESTREITO,
       CONSULTA_MOVEL,
       CONSULTA_SEM_FOTO,
     ]);
-    const { usuario } = renderizarEm('/comunicacoes');
+    const { usuario } = renderizarEm(
+      '/comunicacoes?dataInicio=2025-02-01&dataFim=2025-02-20',
+    );
     await screen.findByText('Nenhuma comunicação encontrada');
 
     await usuario.click(screen.getByRole('button', { name: /^Período/ }));
@@ -240,5 +308,8 @@ describe('Responsividade (3.9)', () => {
         ).getAllByRole('grid'),
       ).toHaveLength(1),
     );
+    const dialogo = screen.getByRole('dialog', { name: 'Escolher período' });
+    expect(within(dialogo).getByText('Fevereiro 2025')).toBeInTheDocument();
+    expect(within(dialogo).queryByText('Janeiro 2025')).not.toBeInTheDocument();
   });
 });

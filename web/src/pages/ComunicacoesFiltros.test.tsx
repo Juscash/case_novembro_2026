@@ -292,6 +292,17 @@ describe('Filtros da lista (3.7)', () => {
     expect(consultas[0]).toEqual({ page: '1', tribunal: 'TJXX' });
   });
 
+  it('página acima do total com filtros: vai para a última sem perder os filtros', async () => {
+    const consultas = api((p) =>
+      p.get('page') === '2' ? pagina([comunicacao(2)], 2) : pagina([], 2),
+    );
+    const { router } = renderizarEm('/comunicacoes?tribunal=TJSP&page=9');
+    await screen.findByText('Texto 2.');
+
+    expect(busca(router)).toEqual({ tribunal: 'TJSP', page: '2' });
+    expect(consultas.at(-1)).toEqual({ page: '2', tribunal: 'TJSP' });
+  });
+
   describe('período', () => {
     it('dois cliques aplicam o intervalo (em qualquer ordem), fecham o popover e mostram as datas no gatilho', async () => {
       const consultas = api();

@@ -34,12 +34,17 @@ export function Calendario({
   const estreito = useMidia(CONSULTA_CALENDARIO_ESTREITO);
   return (
     <DayPicker
+      key={estreito ? 'um-mes' : 'dois-meses'}
       mode="range"
       selected={selecionado}
       onDayClick={aoClicarDia}
       onSelect={() => {}}
       numberOfMonths={estreito ? 1 : 2}
-      defaultMonth={mesInicial}
+      defaultMonth={
+        estreito
+          ? new Date(mesInicial.getFullYear(), mesInicial.getMonth() + 1, 1)
+          : mesInicial
+      }
       navLayout="around"
       showOutsideDays
       locale={ptBR}

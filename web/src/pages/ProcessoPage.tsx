@@ -3,7 +3,9 @@ import { FileSearch } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import {
   Navigate,
+  NavigationType,
   useLocation,
+  useNavigationType,
   useParams,
   useSearchParams,
 } from 'react-router';
@@ -31,6 +33,7 @@ export function ProcessoPage() {
   const titulo = useRef<HTMLHeadingElement>(null);
   const paginaAnterior = useRef(pagina);
   const focoPendente = useRef(false);
+  const tipoNavegacao = useNavigationType();
 
   const consulta = useQuery({
     queryKey: chaveProcesso(numero, pagina),
@@ -45,13 +48,13 @@ export function ProcessoPage() {
   useEffect(() => {
     if (paginaAnterior.current !== pagina) {
       paginaAnterior.current = pagina;
-      focoPendente.current = true;
+      focoPendente.current = tipoNavegacao !== NavigationType.Replace;
     }
     if (focoPendente.current && !isPending) {
       focoPendente.current = false;
       (titulo.current ?? topo.current)?.focus();
     }
-  }, [pagina, isPending]);
+  }, [pagina, isPending, tipoNavegacao]);
 
   if (
     data &&

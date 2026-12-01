@@ -489,6 +489,7 @@ describe('ProcessoPage (3.8)', () => {
     const { router } = renderizarEm(`${caminho}?page=9`);
     await screen.findByText('Texto 20.');
     expect(router.state.location.search).toBe('?page=2');
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
   });
 
   it('"Diário Oficial" leva à lista', async () => {
