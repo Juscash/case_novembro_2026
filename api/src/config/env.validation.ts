@@ -4,6 +4,9 @@ export interface Env {
   JWT_EXPIRES_IN: string;
   CORS_ORIGIN: string;
   PORT: number;
+  /** Opcional: com a chave, o resumo usa o Claude; sem ela, o extrativo. */
+  ANTHROPIC_API_KEY: string;
+  RESUMO_MODELO: string;
 }
 
 const MIN_JWT_SECRET_LENGTH = 32;
@@ -38,5 +41,7 @@ export function validateEnv(config: Record<string, unknown>): Env {
     JWT_EXPIRES_IN: str('JWT_EXPIRES_IN') || '8h',
     CORS_ORIGIN: str('CORS_ORIGIN'),
     PORT: port,
+    ANTHROPIC_API_KEY: str('ANTHROPIC_API_KEY'),
+    RESUMO_MODELO: str('RESUMO_MODELO') || 'claude-opus-5-5',
   };
 }

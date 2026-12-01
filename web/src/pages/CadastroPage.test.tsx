@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '../app/Providers';
 import { rotas } from '../app/rotas';
+import { CHAVE_TOKEN } from '../lib/sessao';
 
 const DICA = 'Mínimo de 8 caracteres';
 const FALHA = 'Não foi possível criar a conta. Tente novamente.';
@@ -109,6 +110,7 @@ describe('CadastroPage', () => {
       .spyOn(globalThis, 'fetch')
       .mockReturnValue(new Promise((r) => (responder = r)));
     const { router, usuario } = renderizarCadastro();
+    sessionStorage.setItem(CHAVE_TOKEN, 'token.antigo.x');
 
     await preencher(usuario, {
       nome: '  Carla Nunes ',
@@ -123,6 +125,7 @@ describe('CadastroPage', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://localhost:3000/auth/cadastro');
     expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
     expect(JSON.parse(init?.body as string)).toEqual({
       nome: 'Carla Nunes',
       email: 'carla@exemplo.com',

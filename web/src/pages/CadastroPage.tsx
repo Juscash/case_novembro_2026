@@ -84,6 +84,7 @@ export function CadastroPage() {
     try {
       await requisitar('auth/cadastro', {
         method: 'POST',
+        publica: true,
         corpo: { nome: dados.nome, email: dados.email, senha: dados.senha },
       });
       const estado: EstadoContaCriada = { contaCriada: true };
