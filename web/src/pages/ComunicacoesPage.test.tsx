@@ -53,10 +53,21 @@ const json = (status: number, corpo: unknown) =>
 const urlDe = (entrada: RequestInfo | URL) =>
   new URL(entrada instanceof Request ? entrada.url : entrada);
 
+const TRIBUNAIS = [
+  { sigla: 'TJMS', nome: 'Tribunal de Justiça de Mato Grosso do Sul' },
+  { sigla: 'TJSP', nome: 'Tribunal de Justiça de São Paulo' },
+];
+
+const ehComunicacoes = (entrada: RequestInfo | URL) =>
+  urlDe(entrada).pathname.endsWith('/comunicacoes');
+
 function apiComPaginas(
   porPagina: Record<number, () => Response | Promise<Response>>,
 ) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
+    if (urlDe(entrada).pathname.endsWith('/tribunais')) {
+      return Promise.resolve(json(200, TRIBUNAIS));
+    }
     const page = Number(urlDe(entrada).searchParams.get('page'));
     const resposta = porPagina[page];
     if (!resposta) throw new Error(`página ${page} não simulada`);
@@ -71,9 +82,12 @@ function adiada() {
 }
 
 const paginasChamadas = (fetchMock: ReturnType<typeof apiComPaginas>) =>
-  fetchMock.mock.calls.map(([entrada]) =>
-    urlDe(entrada).searchParams.get('page'),
-  );
+  fetchMock.mock.calls
+    .filter(([entrada]) => ehComunicacoes(entrada))
+    .map(([entrada]) => urlDe(entrada).searchParams.get('page'));
+
+const chamadasDaLista = (fetchMock: ReturnType<typeof apiComPaginas>) =>
+  fetchMock.mock.calls.filter(([entrada]) => ehComunicacoes(entrada)).length;
 
 let transborda: (texto: string) => boolean = () => false;
 const observadores: ObservadorFalso[] = [];
@@ -298,7 +312,7 @@ describe('ComunicacoesPage', () => {
 
         expect(await screen.findByRole('article')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(chamadasDaLista(fetchMock)).toBe(2);
       },
     );
 
@@ -348,7 +362,7 @@ describe('ComunicacoesPage', () => {
       expect(
         await screen.findByText('Texto da comunicação 1.'),
       ).toBeInTheDocument();
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      await waitFor(() => expect(chamadasDaLista(fetchMock)).toBe(3));
 
       act(() => {
         atualizacao.resolver(json(500, {}));

@@ -116,7 +116,7 @@ describe('buscarComunicacoes', () => {
       );
     const controle = new AbortController();
 
-    await expect(buscarComunicacoes(2, controle.signal)).resolves.toEqual(
+    await expect(buscarComunicacoes(2, {}, controle.signal)).resolves.toEqual(
       envelope,
     );
     const [url, init] = fetchMock.mock.calls[0];
