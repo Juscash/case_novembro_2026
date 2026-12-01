@@ -1,7 +1,7 @@
 import { CircleAlert, Search, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-function Layout({
+export function LayoutEstado({
   icone: Icone,
   titulo,
   descricao,
@@ -30,7 +30,7 @@ function Layout({
 
 export function EstadoVazio() {
   return (
-    <Layout
+    <LayoutEstado
       icone={Search}
       papel="status"
       titulo="Nenhuma comunicação encontrada"
@@ -41,15 +41,13 @@ export function EstadoVazio() {
 
 export function EstadoErro({
   aoTentarNovamente,
+  titulo = 'Não foi possível carregar as comunicações.',
 }: {
   aoTentarNovamente: () => void;
+  titulo?: string;
 }) {
   return (
-    <Layout
-      icone={CircleAlert}
-      papel="alert"
-      titulo="Não foi possível carregar as comunicações."
-    >
+    <LayoutEstado icone={CircleAlert} papel="alert" titulo={titulo}>
       <button
         type="button"
         onClick={aoTentarNovamente}
@@ -57,6 +55,6 @@ export function EstadoErro({
       >
         Tentar novamente
       </button>
-    </Layout>
+    </LayoutEstado>
   );
 }

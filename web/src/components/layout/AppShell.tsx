@@ -1,5 +1,5 @@
-import { House, PanelLeft, Send } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { Bell, House, PanelLeft, Send } from 'lucide-react';
+import { NavLink, Outlet, useMatch } from 'react-router';
 import { logoJuscash } from '../../assets';
 import { MenuAvatar } from './MenuAvatar';
 
@@ -7,6 +7,7 @@ const ITEM_MENU =
   'flex h-9 w-10 items-center justify-center rounded-item text-text outline-none';
 
 export function AppShell() {
+  const noDetalhe = useMatch('/processos/:numero') !== null;
   return (
     <div className="flex h-screen flex-col bg-page">
       <header className="flex h-header shrink-0 items-center justify-between border-b border-border bg-surface p-4">
@@ -24,8 +25,26 @@ export function AppShell() {
               backgroundPosition: 'var(--logo-bg-position)',
             }}
           />
+          {noDetalhe && (
+            <span className="flex h-6 items-center rounded-xl bg-brand-secondary-900 px-2 text-body-2 font-bold text-text-light">
+              SIJ
+            </span>
+          )}
         </div>
-        <MenuAvatar />
+        <div className="flex items-center gap-2">
+          {noDetalhe && (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              aria-label="Notificações"
+              className="flex size-control-sm cursor-default items-center justify-center rounded-xl text-text"
+            >
+              <Bell className="size-4" aria-hidden="true" />
+            </button>
+          )}
+          <MenuAvatar />
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1">

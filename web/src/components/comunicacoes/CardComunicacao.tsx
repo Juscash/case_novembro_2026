@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatarData, type Comunicacao } from '../../lib/comunicacoes';
 
-function Campo({
+export function Campo({
   icone: Icone,
   rotulo,
   children,
