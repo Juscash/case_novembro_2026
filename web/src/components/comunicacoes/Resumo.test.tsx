@@ -30,7 +30,6 @@ function adiada() {
   return { promessa, resolver };
 }
 
-/** API simulada: lista com uma comunicação; o resumo responde conforme `resumo`. */
 function renderizar(resumo: () => Promise<Response>) {
   salvarToken(tokenValido());
   const chamadas: { url: string; metodo: string }[] = [];

@@ -75,7 +75,6 @@ export class ResumoService {
     };
   }
 
-  /** Resumo pelo Claude; devolve null para cair no extrativo (sem chave, erro ou recusa). */
   private async resumirComIa(texto: string): Promise<string | null> {
     if (!this.cliente || !texto.trim()) return null;
     try {

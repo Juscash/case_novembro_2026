@@ -154,12 +154,15 @@ describe('Responsividade (3.9)', () => {
   });
 
   describe('a partir de 768px', () => {
-    it('o PanelLeft é só visual e o menu lateral aparece (sem matchMedia, vale o desktop)', async () => {
+    it('o PanelLeft expande o menu lateral em vez de abrir a gaveta (sem matchMedia, vale o desktop)', async () => {
       renderizarEm('/comunicacoes');
       await screen.findByText('Nenhuma comunicação encontrada');
       expect(
         screen.queryByRole('button', { name: 'Abrir menu' }),
       ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Expandir menu' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('navigation', { name: 'Menu lateral' }),
       ).toBeInTheDocument();

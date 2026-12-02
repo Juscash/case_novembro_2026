@@ -1,11 +1,3 @@
-"""Regras de limpeza de cada campo do legado.
-
-Funções puras: recebem o texto cru e devolvem o valor limpo ou levantam
-`ErroCampo` (a linha é rejeitada). Datas inválidas viram `None` (a coluna
-aceita nulo e quem chama registra um aviso). Valor e deságio ilegíveis
-rejeitam a linha: dinheiro não se adivinha. Só dígitos ASCII são aceitos.
-"""
-
 from __future__ import annotations
 
 import re
@@ -16,7 +8,7 @@ from typing import Optional
 
 
 class ErroCampo(ValueError):
-    """Valor que impede a linha de virar um negócio."""
+    pass
 
 
 TRIBUNAIS = {
@@ -29,7 +21,6 @@ TRIBUNAIS = {
     "TRT2": "Tribunal Regional do Trabalho da 2ª Região",
 }
 
-# Segmento J.TR do número CNJ (Resolução CNJ 65/2008) -> sigla aceita.
 TRIBUNAL_POR_SEGMENTO = {
     ("8", "26"): "TJSP",
     ("8", "19"): "TJRJ",
@@ -58,10 +49,7 @@ def espacos(texto: str) -> str:
     return " ".join(texto.split())
 
 
-# --- processo -----------------------------------------------------------------
-
 def numero_cnj(bruto: str) -> str:
-    """20 dígitos com dígito verificador válido (módulo 97, ISO 7064)."""
     texto = bruto.strip()
     if not re.fullmatch(r"\d{20}|\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}", texto, flags=re.ASCII):
         raise ErroCampo(f"número CNJ inválido: {bruto!r}")
@@ -83,7 +71,6 @@ def tribunal_do_cnj(cnj: str) -> str:
 
 
 def tribunal_da_coluna(bruto: str) -> Optional[str]:
-    """Sigla a partir da coluna `tribunal` (sigla com hífen/minúsculas ou nome)."""
     texto = espacos(bruto)
     sigla = re.sub(r"[^A-Z0-9]", "", texto.upper())
     if sigla in TRIBUNAIS:
@@ -98,8 +85,6 @@ def classe(bruto: str) -> Optional[str]:
         return None
     return texto
 
-
-# --- cliente ------------------------------------------------------------------
 
 def cpf(bruto: str) -> str:
     texto = bruto.strip()
@@ -124,7 +109,6 @@ def nome(bruto: str) -> str:
 
 
 def nome_bem_formado(texto: str) -> bool:
-    """Nome digitado com maiúsculas e minúsculas (não todo em caixa alta/baixa)."""
     return texto != texto.upper() and texto != texto.lower()
 
 
@@ -139,20 +123,12 @@ def capitalizar(texto: str) -> str:
     )
 
 
-# --- negócio ------------------------------------------------------------------
-
 def valor_centavos(bruto: str) -> Optional[int]:
-    """Valor em reais -> centavos. Vazio -> None (a coluna aceita nulo).
-
-    "R$ 15.000,00" e "4.750,00": vírgula decimal, ponto de milhar.
-    "15.000": só ponto em grupos de 3 -> milhar (padrão do legado em reais).
-    "1234.5": ponto com 1-2 casas -> decimal.
-    """
     texto = _texto_valor(bruto)
     if not texto:
         return None
     if not re.fullmatch(r"[0-9.,]+", texto, flags=re.ASCII):
-        raise ErroCampo(f"valor bruto ilegível: {bruto!r}")  # sinal, letras, NaN, 1e3...
+        raise ErroCampo(f"valor bruto ilegível: {bruto!r}")
     if "," in texto:
         if "." in texto and texto.rfind(".") > texto.rfind(","):
             raise ErroCampo(f"valor bruto em formato ambíguo (vírgula de milhar?): {bruto!r}")
@@ -171,12 +147,10 @@ def _texto_valor(bruto: str) -> str:
 
 
 def valor_so_com_milhar(bruto: str) -> bool:
-    """"15.000": sem vírgula e com ponto em grupos de 3 (ambíguo)."""
     return bool(re.fullmatch(r"\d{1,3}(\.\d{3})+", _texto_valor(bruto), flags=re.ASCII))
 
 
 def valor_com_ponto_decimal(bruto: str) -> bool:
-    """"1234.5": ponto decimal no padrão americano (diferente do resto do legado)."""
     return bool(re.fullmatch(r"\d+\.\d{1,2}", _texto_valor(bruto), flags=re.ASCII))
 
 
@@ -191,17 +165,16 @@ def desagio_em_fracao(bruto: str) -> bool:
 
 
 def desagio(bruto: str) -> Optional[str]:
-    """Percentual com 2 casas ("30.00"). "0,3" (fração, sem %) vira 30.00."""
     texto = bruto.strip()
     if not texto:
         return None
     if not DESAGIO.fullmatch(texto):
-        raise ErroCampo(f"deságio ilegível: {bruto!r}")  # sinal, letras, NaN...
+        raise ErroCampo(f"deságio ilegível: {bruto!r}")
     tem_porcento = texto.endswith("%")
     valor = Decimal(texto.rstrip("%").replace(",", "."))
     if not tem_porcento and 0 < valor < 1:
         valor *= 100
-    valor = valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)  # arredonda antes do limite
+    valor = valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if not 0 <= valor < 100:
         raise ErroCampo(f"deságio fora de 0–100%: {bruto!r}")
     return str(valor)
@@ -209,7 +182,7 @@ def desagio(bruto: str) -> Optional[str]:
 
 def status(bruto: str) -> str:
     chave = sem_acento(espacos(bruto)).lower()
-    if chave == "concluido":  # variação sem acento e no masculino
+    if chave == "concluido":
         chave = "concluida"
     if chave not in STATUS:
         raise ErroCampo(f"status sem de-para: {bruto!r}")
@@ -217,7 +190,6 @@ def status(bruto: str) -> str:
 
 
 def data(bruto: str) -> Optional[date]:
-    """Data em dd/mm/aaaa ou aaaa-mm-dd, com ou sem hora. Inválida -> None."""
     texto = bruto.strip()
     for formato in ("%d/%m/%Y", "%Y-%m-%d") + FORMATOS_DATA_HORA:
         try:
