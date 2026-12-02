@@ -19,19 +19,12 @@ function palavras(texto: string): string[] {
 export function dividirFrases(texto: string): string[] {
   const normalizado = texto.replace(/\s+/g, ' ').trim();
   if (!normalizado) return [];
-  return (
-    normalizado
-      // Só divide antes de maiúscula, aspas ou parêntese: "art. 523" e "fls. 12" não são fim de frase.
-      .split(/(?<=[.!?;])\s+(?=[\p{Lu}"“(])/u)
-      .map((frase) => frase.trim())
-      .filter(Boolean)
-  );
+  return normalizado
+    .split(/(?<=[.!?;])\s+(?=[\p{Lu}"“(])/u)
+    .map((frase) => frase.trim())
+    .filter(Boolean);
 }
 
-/**
- * Resumo extrativo determinístico: as frases com mais palavras frequentes no
- * próprio texto, na ordem em que aparecem. Não usa rede nem chave.
- */
 export function resumoExtrativo(texto: string): string {
   const frases = dividirFrases(texto);
   if (frases.length <= MAX_FRASES) return frases.join(' ');

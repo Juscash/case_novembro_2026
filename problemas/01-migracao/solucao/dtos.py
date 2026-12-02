@@ -1,5 +1,3 @@
-"""DTOs do modelo novo (schema-novo.sql) e da saída da migração."""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -8,8 +6,6 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class LinhaLegado:
-    """Uma linha da tabela `transacao`, como texto cru do CSV."""
-
     id: str
     processo: str
     tribunal: str
@@ -21,18 +17,18 @@ class LinhaLegado:
     status: str
     data_compra: str
     atualizado_em: str
-    problema: str = ""  # linha com colunas a mais ou a menos que o cabeçalho
+    problema: str = ""
 
 
 @dataclass(frozen=True)
 class Cliente:
-    cpf: str  # 11 dígitos
+    cpf: str
     nome: str
 
 
 @dataclass(frozen=True)
 class Processo:
-    numero_cnj: str  # 20 dígitos
+    numero_cnj: str
     tribunal_sigla: str
     classe: Optional[str]
 
@@ -40,12 +36,12 @@ class Processo:
 @dataclass(frozen=True)
 class Negocio:
     legado_id: int
-    numero_cnj: str  # chave natural do processo
-    cliente_cpf: str  # chave natural do cliente
+    numero_cnj: str
+    cliente_cpf: str
     valor_bruto_centavos: Optional[int]
-    desagio_percentual: Optional[str]  # NUMERIC(5,2) como texto: "30.00"
+    desagio_percentual: Optional[str]
     status: str
-    data_compra: Optional[str]  # AAAA-MM-DD
+    data_compra: Optional[str]
 
 
 @dataclass(frozen=True)

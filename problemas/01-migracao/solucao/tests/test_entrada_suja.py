@@ -1,5 +1,3 @@
-"""Entradas sujas que não podem derrubar a execução nem passar sem aviso."""
-
 import json
 from pathlib import Path
 
@@ -25,8 +23,6 @@ def _linha(**campos):
     return LinhaLegado(**base)
 
 
-# --- leitura do CSV ------------------------------------------------------------
-
 def test_csv_com_bom_e_lido(tmp_path):
     arquivo = tmp_path / "legado.csv"
     arquivo.write_text(CABECALHO + "\n" + BOA + "\n", encoding="utf-8-sig")
@@ -49,8 +45,6 @@ def test_id_repetido_migra_so_a_primeira_linha():
     assert [r.motivo for r in saida.rejeitados] == ["id repetido no legado: só a primeira linha migra"]
 
 
-# --- dinheiro e percentuais ------------------------------------------------------
-
 @pytest.mark.parametrize("bruto", ["NaN", "Infinity", "1e3", "-100,00", "1,234.56", "1234,567", "1.234.56"])
 def test_valor_ilegivel_ou_ambiguo_rejeita(bruto):
     with pytest.raises(ErroCampo):
@@ -65,15 +59,13 @@ def test_desagio_que_arredonda_para_100_ou_ilegivel_rejeita(bruto):
 
 def test_digitos_nao_ascii_sao_recusados():
     with pytest.raises(ErroCampo):
-        regras.cpf("４４７７１２７８２０２")  # dígitos de largura total
+        regras.cpf("４４７７１２７８２０２")
 
 
 @pytest.mark.parametrize(("bruto", "esperado"), [("2025-09-01T10:00:00", "2025-09-01"), ("2025-09-01 10:00", "2025-09-01")])
 def test_data_iso_com_hora(bruto, esperado):
     assert regras.data(bruto).isoformat() == esperado
 
-
-# --- escolhas entre linhas do mesmo cliente/processo ------------------------------
 
 def test_nome_bem_formado_mais_recente_vence_e_gera_aviso():
     saida = transformar([
@@ -98,8 +90,6 @@ def test_classe_preenchida_mais_recente_vence_e_gera_aviso():
     assert [p.classe for p in saida.processos] == ["Cumprimento de sentença"]
     assert [a.campo for a in saida.avisos] == ["classe"]
 
-
-# --- o entregável --------------------------------------------------------------
 
 def test_avisos_esperados_no_legado():
     saida = transformar(ler_csv(AQUI.parent / "legado.csv"))

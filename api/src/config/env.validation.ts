@@ -4,7 +4,6 @@ export interface Env {
   JWT_EXPIRES_IN: string;
   CORS_ORIGIN: string;
   PORT: number;
-  /** Opcional: com a chave, o resumo usa o Claude; sem ela, o extrativo. */
   ANTHROPIC_API_KEY: string;
   RESUMO_MODELO: string;
 }

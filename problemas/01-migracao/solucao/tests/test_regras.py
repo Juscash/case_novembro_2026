@@ -1,5 +1,3 @@
-"""Regras mais arriscadas: dinheiro, identificadores, status e datas."""
-
 import pytest
 
 import regras
@@ -12,8 +10,8 @@ from regras import ErroCampo
         ("R$ 15.000,00", 1500000),
         ("4.750,00", 475000),
         ("R$ 42.300,10", 4230010),
-        ("15.000", 1500000),  # ponto de milhar, sem vírgula
-        ("1234.5", 123450),  # ponto decimal
+        ("15.000", 1500000),
+        ("1234.5", 123450),
         ("", None),
     ],
 )
@@ -45,7 +43,7 @@ def test_cnj_com_e_sem_mascara_vira_o_mesmo_numero():
 
 @pytest.mark.parametrize(
     "bruto",
-    ["ver anexo", "0001234-56.2021.8.26", "8990609-73.2021.8.26.0375"],  # o último: DV errado
+    ["ver anexo", "0001234-56.2021.8.26", "8990609-73.2021.8.26.0375"],
 )
 def test_cnj_invalido_rejeita(bruto):
     with pytest.raises(ErroCampo):
