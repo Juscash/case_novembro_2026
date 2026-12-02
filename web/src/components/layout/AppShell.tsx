@@ -8,6 +8,9 @@ import { MenuAvatar } from './MenuAvatar';
 const ITEM_MENU =
   'flex h-9 w-10 items-center justify-center rounded-item text-text outline-none';
 
+const ITEM_MENU_EXPANDIDO =
+  'flex h-9 w-full items-center gap-2 rounded-item px-3 text-body-2 text-text outline-none';
+
 const ITEM_GAVETA =
   'flex h-8 w-full items-center gap-2 rounded-[5px] px-3 text-body-2 text-text outline-none';
 
@@ -100,6 +103,10 @@ export function AppShell() {
   }
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const idGaveta = useId();
+  const idMenuLateral = useId();
+  const [menuExpandido, setMenuExpandido] = useState(false);
+  const itemMenu = menuExpandido ? ITEM_MENU_EXPANDIDO : ITEM_MENU;
+  const rotulo = menuExpandido ? undefined : 'sr-only';
 
   function fecharGaveta() {
     setGavetaAberta(false);
@@ -123,9 +130,16 @@ export function AppShell() {
               <PanelLeft className="size-4" aria-hidden="true" />
             </button>
           ) : (
-            <span className="flex size-control-sm items-center justify-center rounded-xl text-text">
+            <button
+              type="button"
+              aria-label={menuExpandido ? 'Recolher menu' : 'Expandir menu'}
+              aria-expanded={menuExpandido}
+              aria-controls={idMenuLateral}
+              onClick={() => setMenuExpandido((atual) => !atual)}
+              className="flex size-control-sm cursor-pointer items-center justify-center rounded-xl text-text outline-none hover:bg-neutral-100 focus-visible:shadow-focus"
+            >
               <PanelLeft className="size-4" aria-hidden="true" />
-            </span>
+            </button>
           )}
           {!movel && (
             <div
@@ -164,26 +178,29 @@ export function AppShell() {
       <div className="flex min-h-0 flex-1">
         {!movel && (
           <nav
+            id={idMenuLateral}
             aria-label="Menu lateral"
-            className="flex w-sidebar shrink-0 flex-col items-center border-r border-border bg-surface px-4 py-2"
+            className={`flex shrink-0 flex-col border-r border-border bg-surface px-4 py-2 ${menuExpandido ? 'w-60 items-stretch' : 'w-sidebar items-center'}`}
           >
             <NavLink
               to="/comunicacoes"
-              aria-label="Comunicações"
+              title={menuExpandido ? undefined : 'Comunicações'}
               className={({ isActive }) =>
-                `${ITEM_MENU} focus-visible:shadow-focus ${isActive ? 'bg-neutral-100' : ''}`
+                `${itemMenu} focus-visible:shadow-focus ${isActive ? 'bg-neutral-100' : ''}`
               }
             >
-              <House className="size-4" aria-hidden="true" />
+              <House className="size-4 shrink-0" aria-hidden="true" />
+              <span className={rotulo}>Comunicações</span>
             </NavLink>
             <button
               type="button"
               disabled
               aria-disabled="true"
-              aria-label="Enviar"
-              className={`${ITEM_MENU} cursor-default`}
+              title={menuExpandido ? undefined : 'Enviar'}
+              className={`${itemMenu} cursor-default`}
             >
-              <Send className="size-4" aria-hidden="true" />
+              <Send className="size-4 shrink-0" aria-hidden="true" />
+              <span className={rotulo}>Enviar</span>
             </button>
           </nav>
         )}

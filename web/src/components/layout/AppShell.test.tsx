@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -77,15 +77,9 @@ describe('AppShell', () => {
     expect(house).toHaveAttribute('aria-current', 'page');
   });
 
-  it('PanelLeft e Send ficam fora da ordem de foco e sem ação', async () => {
+  it('Send fica fora da ordem de foco e sem ação', async () => {
     const { router, usuario } = renderizarEm('/comunicacoes');
     await screen.findByRole('main', { name: 'Comunicações' });
-
-    const panel = iconePanelLeft();
-    expect(panel.tagName).toBe('SPAN');
-    expect(panel).not.toHaveAttribute('tabindex');
-    expect(panel).not.toHaveClass('cursor-pointer');
-    expect(panel.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 
     const send = itemSend();
     expect(send.tagName).not.toBe('A');
@@ -102,13 +96,92 @@ describe('AppShell', () => {
     expect(focados).toContain(
       screen.getByRole('link', { name: 'Comunicações' }),
     );
-    expect(focados).not.toContain(panel);
     expect(focados).not.toContain(send);
 
-    await usuario.click(panel);
     await usuario.click(send);
     expect(router.state.location.pathname).toBe('/comunicacoes');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  describe('PanelLeft no desktop', () => {
+    it('começa recolhido: só ícones, com os nomes acessíveis e as dicas', async () => {
+      renderizarEm('/comunicacoes');
+      await screen.findByRole('main', { name: 'Comunicações' });
+
+      const panel = iconePanelLeft();
+      expect(panel.tagName).toBe('BUTTON');
+      expect(panel).toHaveAccessibleName('Expandir menu');
+      expect(panel).toHaveAttribute('aria-expanded', 'false');
+      expect(panel.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+
+      const menuLateral = screen.getByRole('navigation', {
+        name: 'Menu lateral',
+      });
+      expect(panel).toHaveAttribute('aria-controls', menuLateral.id);
+      expect(menuLateral).toHaveClass('w-sidebar');
+      expect(within(menuLateral).getByText('Comunicações')).toHaveClass(
+        'sr-only',
+      );
+      expect(within(menuLateral).getByText('Enviar')).toHaveClass('sr-only');
+      expect(
+        screen.getByRole('link', { name: 'Comunicações' }),
+      ).toHaveAttribute('title', 'Comunicações');
+    });
+
+    it('expande mostrando os rótulos e recolhe de novo, pelo mouse e pelo teclado', async () => {
+      const { router, usuario } = renderizarEm('/comunicacoes');
+      await screen.findByRole('main', { name: 'Comunicações' });
+      const menuLateral = screen.getByRole('navigation', {
+        name: 'Menu lateral',
+      });
+
+      await usuario.click(
+        screen.getByRole('button', { name: 'Expandir menu' }),
+      );
+      const recolher = screen.getByRole('button', { name: 'Recolher menu' });
+      expect(recolher).toHaveAttribute('aria-expanded', 'true');
+      expect(menuLateral).toHaveClass('w-60');
+      expect(menuLateral).not.toHaveClass('w-sidebar');
+      expect(within(menuLateral).getByText('Comunicações')).not.toHaveClass(
+        'sr-only',
+      );
+      expect(within(menuLateral).getByText('Enviar')).not.toHaveClass(
+        'sr-only',
+      );
+      const house = screen.getByRole('link', { name: 'Comunicações' });
+      expect(house).not.toHaveAttribute('title');
+      expect(house).toHaveClass('bg-neutral-100');
+      expect(itemSend()).toHaveAttribute('aria-disabled', 'true');
+
+      recolher.focus();
+      await usuario.keyboard('{Enter}');
+      expect(
+        screen.getByRole('button', { name: 'Expandir menu' }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(menuLateral).toHaveClass('w-sidebar');
+      expect(within(menuLateral).getByText('Comunicações')).toHaveClass(
+        'sr-only',
+      );
+      expect(router.state.location.pathname).toBe('/comunicacoes');
+    });
+
+    it('o menu continua expandido ao navegar', async () => {
+      const { usuario } = renderizarEm('/processos/1');
+      await screen.findByRole('main', { name: 'Processo' });
+
+      await usuario.click(
+        screen.getByRole('button', { name: 'Expandir menu' }),
+      );
+      await usuario.click(screen.getByRole('link', { name: 'Comunicações' }));
+      await screen.findByRole('main', { name: 'Comunicações' });
+
+      expect(
+        screen.getByRole('button', { name: 'Recolher menu' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByRole('navigation', { name: 'Menu lateral' }),
+      ).toHaveClass('w-60');
+    });
   });
 
   describe('menu do avatar', () => {
