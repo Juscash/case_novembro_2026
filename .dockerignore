@@ -1,0 +1,8 @@
+*
+!api/
+!dados/
+api/node_modules
+api/dist
+api/coverage
+api/.env
+api/.env.*

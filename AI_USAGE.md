@@ -2,25 +2,101 @@
 
 > Seja específico e honesto. Um relato real, com os erros, vale mais do que um texto bonito.
 
+> Registro atualizado ao longo do trabalho. Situação em 03/12/2026: Marcos A e B (API completa: base, banco, importação, autenticação, rotas de consulta e OpenAPI) implementados; Marco C (front) implementado, com estrutura, login, cadastro, sessão, rotas protegidas, área logada, lista de comunicações com paginação e filtros, detalhe do processo, responsividade e validação visual prontos (histórias 3.1 a 3.10); Parte 2 (P1 a P7) respondida no `RESPOSTAS.md`, com a migração da P1 em Python e testes pytest; bônus do resumo com IA (endpoint e modal) implementado; README, blueprint de deploy no Render, smoke test e os PDFs do manual do usuário e da documentação técnica (`docs/`) prontos; front no `docker compose` com Nginx; deploy no Render em produção, com o smoke test passando nos 16 casos.
+
 ## Ferramentas
-<!-- assistentes, modelos, IDE -->
+- **Claude Code** (CLI, modelo Claude Opus 5.5) no VS Code, no Windows: análise das fontes, planejamento, geração e execução de código, testes e revisão.
+- **BMAD Method 6.12.4** para o planejamento: PRD, UX, arquitetura, épicos e histórias, plano de testes e sprint.
+- **Ferramentas de verificação usadas pela IA (não são IA):** Playwright com o Edge instalado (capturas e comparação com o Figma), `kubeconform` (schema dos manifests da P3), um PostgreSQL 17 descartável (`EXPLAIN ANALYZE` da P6), `tsc` (trecho da P2) e o JSON Schema do Render (`render.yaml`).
 
 ## O que você delegou e o que fez sozinho
 | Parte | Delegado à IA | Feito/decidido por você |
 |---|---|---|
-| API | | |
-| Front | | |
-| Problemas (Parte 2) | | |
+| API | Estrutura NestJS, schema Prisma, importação dos JSONs, cadastro/login/JWT, Docker e testes unitários e e2e, com execução dos testes pela própria IA. No Marco B: `GET /tribunais`, `GET /comunicacoes` paginada e ordenada com os filtros por número do processo, tribunal e período inclusivo, `GET /processos/:numero` e a documentação OpenAPI em `/docs`. | Ordem de trabalho (API mínima antes do front); "Nome completo" obrigatório no cadastro, a partir do Figma; `JWT_SECRET` obrigatório e sem valor padrão; rejeição de segredo fixo no código (`jwtConstants`); revisão dos arquivos de cada commit e aprovação de cada commit. |
+| Front | Análise das exportações do Figma e plano de componentes. Extração dos tokens (cores, tipografia, raios, sombras, medidas) decodificando o arquivo do Figma. Projeto Vite + React + TypeScript; cliente HTTP; telas de login e cadastro (`react-hook-form` + `zod`); sessão, rotas protegidas e validação do destino depois do login; moldura da área logada (cabeçalho e menu lateral); lista de comunicações (cards, skeleton, vazio, erro, "Ler mais" e paginação); filtros (número do processo, tribunal e calendário de 2 meses); tela de detalhe do processo (selo de trânsito em julgado e movimentações completas); e os testes, com execução e comparação visual pela própria IA. Responsividade nas 6 larguras do Figma (login e cadastro sem foto abaixo de 1024, menu em gaveta abaixo de 768, calendário de 1 mês abaixo de 640). Validação visual com capturas do Playwright de cada tela e estado nas 6 larguras, comparadas com os exports do Figma. | Regras para o que o Figma não desenha: "Ler mais" expande no card; itens não desenhados seguem a identidade visual, sem funcionalidades novas. Um alerta único para qualquer erro do login. No cadastro, o aviso de conta criada no login e o alerta de falha de rede ou servidor. Na sessão: `/login` e `/cadastro` com sessão vão para `/comunicacoes`; antes de autorizar a implementação, três correções na spec (contrabarra e caracteres de controle recusados em qualquer posição do destino, vários 401 simultâneos encerrando a sessão uma única vez, validade do token conferida ao iniciar e no login, sem temporizador). Aprovação de cada arquivo e de cada correção da revisão no VS Code, e da remoção dos comentários arquivo por arquivo. |
+| Problemas (Parte 2) | Leitura dos artefatos de `problemas/` e rascunho das respostas P1 a P7, com arquivo:linha conferidos. Na P1, as regras de limpeza (CNJ e CPF com dígito verificador, tribunal pelo segmento do CNJ, valores em centavos, deságio, status e datas), a transformação para `saida.json` e 73 testes pytest. Contagem automática dos limites de linhas e palavras do template. | Prazo curto: verificações leves por história e uma revisão completa só no fim. Na P1, o PDF deixa as decisões de dados em aberto; as decisões registradas na tabela (rejeitar o status sem de-para, tribunal pelo número CNJ) foram propostas pela IA e passam pela revisão do candidato na revisão final. O candidato corrigiu a da duplicidade: a IA rejeitava a linha 1010 como duplicata da 1001, mas o acordo determina que cada linha da `transacao` vira um `negocio`. Agora as duas migram, com um aviso de possível duplicidade. A versão final do `RESPOSTAS.md` foi reescrita na voz do candidato, em linguagem mais simples e em primeira pessoa, a partir do rascunho técnico da IA. O candidato revisou e aprovou cada resposta. Os trechos de código (P2, P3 e P6) ficaram idênticos à versão validada. Na revisão do código, o candidato também encontrou avisos de linhas rejeitadas que ficavam na saída; agora eles só são gravados depois que a linha passa em todas as validações. A revisão integrada do Marco D, com 3 revisores, corrigiu erros técnicos nas próprias respostas: probes que apontavam para endpoints ainda inexistentes (P3), limpeza de duplicatas que quebraria a FK (P2), uma coluna gerada que reescreveria a tabela travada (P6), webhook que nunca aplicava o primeiro evento (P5) e entrada suja que derrubaria a migração (P1). |
+| Bônus (resumo com IA) | `POST /comunicacoes/:id/resumo` com resumo extrativo determinístico e, com `ANTHROPIC_API_KEY`, o Claude (SDK oficial, fallback do servidor para recusas e queda para o extrativo em qualquer falha); botão "Resumir" e modal "Resumo com IA" medidos contra o Figma; testes unitários, e2e e de interface. | A estratégia: extrativo por padrão e LLM opcional, sem custo nem chave obrigatória. |
+| Documentação e deploy | README, `render.yaml` (validado no schema do Render), `scripts/smoke.mjs` e o front no `docker compose` (Nginx). No deploy: o passo a passo do Blueprint, a conferência das URLs no build do front e do CORS, e o smoke test contra produção. | A plataforma (Render) e quem cria o repositório público, o Kanban e as contas: o candidato. O candidato criou o Blueprint, preencheu as variáveis no painel e fez o merge das branches na `main`. |
+| Planejamento | Comparação PDF × `ENUNCIADO.md`; artefatos BMAD. | O PDF é a fonte de verdade; decisões sobre as divergências (prazo, nome do repositório, "Horas gastas", Kanban). |
 
 ## Prompts mais importantes
-<!-- 2 a 4 prompts (pode resumir): objetivo, o que voltou, como você iterou -->
+1. **Análise do Figma antes de codar.** Pedido: inventário de telas e estados, identidade visual, componentes e responsividade, aguardando autorização. A IA recortou as imagens em resolução original, mediu cores por amostragem de pixels e encontrou dentro do arquivo do Figma a foto original e os logos. Iteração: as decisões sobre o que não está desenhado ficaram com o candidato.
+2. **PDF como fonte de verdade.** Pedido: comparar `ENUNCIADO.md` com o PDF e não decidir sozinha. Voltou uma tabela de divergências: prazo de 4 × 5 dias, nome do repositório, nome do manual, critério de documentação, a seção "Horas gastas" removida do template. Cada uma foi decidida pelo candidato.
+3. **Regras de versionamento.** Nada de documento interno no repositório; `git add` arquivo por arquivo; nenhum commit sem aprovação; push somente mediante autorização explícita. Os commits são feitos pelo candidato, depois de revisar os arquivos de cada um. No front, a regra ficou mais estrita: a implementação de uma história só começa com uma frase de autorização exata ("Autorizo iniciar a implementação da história 3.3."), e cada arquivo é revisado no VS Code antes de ser gravado.
+4. **Auditoria BMAD.** Pedido: verificar o que existia e completar com os workflows reais. A auditoria mostrou que nenhum artefato BMAD tinha sido gerado antes, embora o Marco A já estivesse implementado; o Marco A foi registrado como "implementado", não como planejado.
 
 ## Onde a IA errou
-<!-- pelo menos um caso concreto: o que ela sugeriu, como você percebeu, o que fez -->
+- **Diagnóstico errado no build Docker.** O `npm ci` falhou dentro do container. A IA atribuiu a falha a um bug do npm e trocou a imagem `node:22` por `node:24`. O erro seguinte mostrou a causa real: um antivírus com inspeção TLS substituía o certificado do registro npm. A correção foi passar o certificado da CA ao build como *secret* opcional do BuildKit (não fica na imagem), em vez de desligar a verificação SSL.
+- **Segredo padrão no `docker-compose.yml`.** A primeira versão tinha um valor padrão de desenvolvimento para `JWT_SECRET`. Na revisão, o candidato pediu a troca: hoje o compose exige a variável (`${JWT_SECRET:?…}`) e há um `.env.example` sem valores.
+- **Ordem dos commits.** O commit dos testes de integração vinha antes do commit que cria o banco de testes, então esses testes não rodariam naquele ponto do histórico. A falha foi encontrada na revisão pedida pelo candidato, antes de qualquer commit, e a ordem foi invertida.
+- **Planejamento depois da implementação.** O Marco A foi codado antes de existirem os artefatos BMAD (PRD, arquitetura, épicos). A auditoria registrou isso de forma explícita.
+- **Implementação começada sem autorização (3.3).** O candidato aprovou a spec do cadastro com "aprovo". A IA entendeu isso como autorização para implementar e disparou um subagente. O candidato mandou parar na hora. O subagente foi interrompido, a spec e o sprint voltaram ao estado anterior e a IA conferiu que nenhum arquivo tinha mudado. Daí veio a regra da frase exata de autorização.
+- **Bugs encontrados pela revisão com 3 revisores:**
+  - **3.1:** o `JSON.stringify` dentro do `try` fazia um erro de programação parecer queda de rede.
+  - **3.2:** o e-mail sem `trim` fazia um espaço do preenchimento automático virar "senha incorreta", e o botão desabilitado jogava o foco no `<body>`.
+  - **3.3:** o login apagava **qualquer** `state` da navegação e perdia a query string e o hash, o que quebraria o redirecionamento planejado para a 3.4.
+  - **3.4:** no Safari e no Firefox do macOS, o menu do avatar fechava e reabria ao clicar no avatar; depois de "Sair", o retorno à rota pedida ficava desligado até o próximo login; as iniciais perdiam o acento quando o nome vinha em forma decomposta.
+  - **3.5/3.6:** na troca de página, o foco do teclado caía no `<body>` (agora vai para o título, decisão do candidato); uma atualização em segundo plano que falhava trocava a lista já exibida pela mensagem de erro.
+  - **3.7:** o calendário ignorava a seleção controlada pela página (a biblioteca só a respeita quando recebe um tratador de seleção) e, entre os dois cliques, mostrava um intervalo que a pessoa não tinha escolhido; o foco da paginação podia saltar para o título depois de uma troca de filtro.
+  - **3.8:** o destaque de "transitou em julgado" falhava quando o texto quebrava a frase em duas linhas; o foco se perdia quando a página nova das movimentações falhava.
+  - **3.9:** a gaveta do menu reaparecia sozinha depois de a tela ficar larga e voltar a estreitar; entre 1367 e 1919px, o card do login esticava além da largura do Figma.
+  - **3.10 e revisão integrada do Marco C:** o calendário de 1 mês abria no mês anterior ao da data final; o redirecionamento para a última página levava o foco ao título ao entrar na tela.
+  - Todos foram corrigidos antes do commit. Na 3.2, na 3.3, na 3.4, na 3.5/3.6, na 3.7, na 3.8, na 3.9 e na 3.10, desfazer cada correção numa cópia faz os testes novos falharem.
+- **Teste que não provava o que dizia (3.3).** O primeiro teste de "um `state` de outra origem é mantido" não demonstrava a preservação. O candidato apontou o problema. A IA reescreveu o teste: o roteador e a escuta de navegação são criados antes de renderizar, e uma espera dá tempo para um efeito que navegasse rodar.
+- **Spec com regra incompleta (3.4).** A primeira versão da spec recusava a contrabarra só no início do destino (`/\`) e dava exemplos em vez de regras. O candidato pediu a regra em qualquer posição, incluindo os caracteres de controle, e a cobertura de testes passou a ser por regra e por posição. Também pediu, antes de autorizar, o tratamento de vários 401 ao mesmo tempo e a validade do token sem temporizador.
+- **Código morto e contagem errada (3.5/3.6).** A primeira versão da lista mostrava o skeleton durante uma nova tentativa com uma condição que nunca era verdadeira: a biblioteca de consultas já volta o estado para "carregando". A revisão encontrou isso, e a condição foi simplificada. Na triagem da revisão, a IA contou errado os achados rejeitados (21 em vez de 22) e juntou numa linha cinco casos independentes. O candidato pediu a separação, e o registro final tem uma linha por caso.
+- **Parte 2:**
+  - **P1:** a IA rejeitou a linha 1010 como duplicata da 1001, contra o acordo (cada linha da `transacao` vira um `negocio`). O candidato corrigiu: agora as duas migram, com aviso. O candidato também achou avisos de linhas rejeitadas que ficavam na saída.
+  - **Revisão integrada:** encontrou erros técnicos nas próprias respostas, corrigidos antes da entrega:
+    - probes apontando para endpoints que ainda não existiam (P3);
+    - limpeza de duplicatas que quebraria a FK (P2);
+    - coluna gerada que reescreveria a tabela travada (P6);
+    - webhook que nunca aplicava o primeiro evento (P5);
+    - entrada suja que derrubaria a migração (P1).
+  - **Verificação a pedido do candidato:** a leitura dos manifests completos achou ainda um `replicas: 3` que reescreveria a escala do HPA.
+- **Bônus e documentação:**
+  - O primeiro corte de frases do resumo extrativo partia "art. 523" como fim de frase; o teste pegou.
+  - Ao formatar a API, o Prettier converteu o fim de linha de 20 arquivos que não tinham sido editados. A IA conferiu que a única diferença era o fim de linha e restaurou cada um do HEAD.
+- **Detalhes menores:** erros de lint no primeiro build (asserções desnecessárias, variáveis não usadas); na 3.4, a primeira versão de uma correção lia um `ref` durante a renderização, o que o lint do React proíbe, e virou um estado fixado na montagem.
 
 ## Como você validou o que foi gerado
-<!-- testes, execução, comparação com o Figma, leitura de documentação... -->
+- **Testes da API (Marco A):**
+  - 36 unitários: importação, guard JWT e validação de ambiente.
+  - 20 de integração contra PostgreSQL real: 201/400/409 (inclusive cadastros simultâneos), hash bcrypt no banco, login 200/401/400.
+- **Testes da API (Marcos A e B e o bônus):** hoje são 61 unitários e 180 de integração contra PostgreSQL real. Os testes do resumo simulam o cliente do Claude (sucesso, recusa, resposta cortada, erro) e zeram a chave, para nunca chamar a IA de verdade.
+- **Testes do front (3.1 a 3.10, o modal do bônus e o menu lateral expansível):** 387 testes com Vitest e Testing Library, as telas dentro do roteador real. Nenhum teste chega à rede: uma requisição sem simulação fica pendente, para que a API ligada no Docker não interfira. Na 3.4, cada linha da matriz de cenários da spec tem um teste, inclusive três 401 simultâneos (uma navegação e uma limpeza de cache) e o destino recusado por regra e por posição. Prettier, ESLint com 0 avisos, `tsc` estrito e build a cada entrega.
+- **Comparação com o Figma:** as telas foram capturadas em 1366×768 no Edge headless e comparadas pixel a pixel com os frames exportados. O login tem 0,86% de diferença. O cadastro tem de 1,22% a 1,43% nos 5 estados, só na suavização das letras e em até 1px de deslocamento. Na área logada (3.4), o cabeçalho tem 0,91% e o menu lateral 0,27%, só nas bordas do logo, dos ícones e das iniciais. Na lista (3.5/3.6), a comparação foi parcial, por recortes, porque a barra de filtros ainda não existe: o skeleton tem 0,00% a 0,01%, e nos cards a diferença vem da largura das letras do renderizador do Figma. Nos filtros (3.7), o card e o calendário aberto ficam nas posições e medidas do Figma (o popover tem exatamente 494×275 no mesmo ponto); dois ajustes vieram dessa medição: o centro dos nomes dos meses e 1px entre as linhas do calendário. Na responsividade (3.9), as telas foram abertas nas 6 larguras (1920, 1366, 1024, 768, 430 e 360) com a rolagem horizontal medida em cada uma (nenhuma, em 32 medições); as posições do card de login e da foto ficaram iguais às dos frames do Figma em todas as larguras, e um espaço a mais de 16px na coluna única foi encontrado e corrigido por essa medição. Na validação final (3.10), 102 capturas do Playwright (17 telas e estados × 6 larguras) foram comparadas com os exports do Figma; as diferenças restantes estão justificadas (por exemplo, o frame do cadastro em 360 alinha o conteúdo ao topo e o do login o centraliza).
+- **Parte 2 (verificada com ferramentas, não só lida):**
+  - P1 com 73 testes pytest, incluindo o `saida.json` versionado igual ao gerado.
+  - Trecho da P2 compilado com os tipos reais (`amqplib` e Prisma), e o código `P2002` confirmado numa transação desfeita.
+  - Manifests da P3 validados pelo `kubeconform`.
+  - Índices da P6 testados com `EXPLAIN ANALYZE` em 2,1 milhões de linhas sintéticas.
+  - Limites de palavras e linhas do template contados por script.
+- **Ponta a ponta com a API real (3.3):** com a API no Docker e o build do front, o navegador automatizado criou uma conta, recebeu o 409 ao repetir o e-mail e entrou com a conta nova, guardando o token no `sessionStorage`.
+- **Remoção dos comentários no fechamento de cada história:** cada diff foi aprovado arquivo por arquivo. Na 3.3, o build gerou arquivos com os mesmos hashes de antes da remoção, o que prova que o código entregue ao navegador não mudou. Na 3.4, o CSS manteve o hash e o JS mudou só por uma alteração mínima aprovada à parte (um `catch` que continha apenas um comentário passou a atribuir o valor explicitamente, para não ficar vazio); o retorno da função foi conferido igual nos casos de borda, e os 223 testes passaram.
+- **Roteiro manual com a API real no Docker (3.4):** sem sessão, a rota pedida leva ao login e volta depois dele; com sessão, o cadastro leva à lista; "Sair" apaga o token. Com a API iniciada com tokens de 1 minuto, a primeira requisição depois do vencimento recebeu 401, encerrou a sessão e levou ao login guardando a página em que a pessoa estava. Na lista (3.5/3.6), com os dados reais: 10 cards por página em 12 páginas, "Ler mais", paginação pelo teclado com o foco no título, "Voltar" do navegador, página inexistente levando à última, e o erro com a API parada seguido da recuperação por "Tentar novamente".
+- **Produção (Render):** antes do smoke test, a IA baixou o JavaScript publicado do front para confirmar o endereço da API embutido no build e testou o CORS com a origem certa e com uma errada. Depois, `scripts/smoke.mjs` contra as URLs de produção: 16/16 casos (cadastro, login, tribunais, lista e filtros, detalhe, 404, resumo e CORS).
+- **Subida do zero:** `docker compose down -v` seguido de `docker compose up` (migration, importação e API no ar) e chamadas manuais com `curl` para cada status do contrato.
+- **Importação idempotente:** duas execuções conferidas contra a fonte (10 tribunais, 40 processos, 120 comunicações, 311 destinatários, 120 advogados).
+- **Logs e repositório:**
+  - Logs da API sem senhas.
+  - Busca por segredos, chaves e dados pessoais nos arquivos candidatos a commit.
+  - `git status --ignored` antes de cada commit, para que só os arquivos da entrega entrem no repositório.
 
 ## Onde você preferiu não usar IA, e por quê
 
+Evitei utilizar a IA como responsável por decisões que exigiam validação do contexto do projeto ou conhecimento das regras de negócio. Também não utilizei respostas geradas sem revisar o código e executar os testes.
+
+Em situações envolvendo segurança, autenticação, dados pessoais e persistência, preferi conferir as implementações com atenção e validar os resultados antes de aceitar qualquer alteração.
+
+Não compartilhei credenciais de produção, chaves nem informações sensíveis. A IA teve acesso apenas às configurações locais de desenvolvimento, incluindo a credencial do banco local, sem acesso a credenciais de produção. Quando a IA sugeriu soluções, avaliei se faziam sentido para a arquitetura existente, em vez de simplesmente aplicar tudo o que foi sugerido.
+
 ## O que você ensinaria ao time sobre usar IA neste tipo de trabalho
+
+Ensinaria o time a utilizar a IA como ferramenta de apoio, não como substituta da análise e da responsabilidade de quem desenvolve.
+
+É importante fornecer contexto, explicar o problema e estabelecer critérios claros para a implementação. Também recomendo trabalhar em etapas pequenas, revisar as alterações e executar testes antes de considerar uma tarefa concluída.
+
+Outro ponto importante é não aceitar automaticamente o código gerado. É necessário entender o que foi implementado, avaliar possíveis impactos e verificar se a solução atende aos requisitos do projeto.
+
+A IA pode aumentar a produtividade, mas a decisão técnica e a responsabilidade pela entrega continuam sendo da equipe.
