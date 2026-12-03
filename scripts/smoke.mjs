@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Smoke test de ponta a ponta contra um ambiente publicado (ou local).
-// Uso: node scripts/smoke.mjs <API_URL> [WEB_URL] [relatorio.json]
-//   ex.: node scripts/smoke.mjs https://juscash-api.onrender.com https://juscash-web.onrender.com
-// Sem dependências (Node 20+). Cria um usuário descartável (smoke-<timestamp>@exemplo.com).
 
 import { writeFileSync } from 'node:fs';
 
@@ -25,7 +21,7 @@ async function chamar(metodo, caminho, { token, corpo, origem } = {}) {
     method: metodo,
     headers: cabecalhos,
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
-    signal: AbortSignal.timeout(90_000), // planos gratuitos acordam devagar
+    signal: AbortSignal.timeout(90_000),
   });
   const texto = await resposta.text();
   let json;

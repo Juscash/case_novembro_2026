@@ -4,8 +4,10 @@ Aplicação para consultar as comunicações processuais do Diário de Justiça 
 
 | | Produção |
 |---|---|
-| Front | _a preencher depois do deploy_ |
-| API | _a preencher depois do deploy_ (documentação em `/docs`) |
+| Front | https://juscash-web-zjso.onrender.com |
+| API | https://juscash-api-hbyo.onrender.com (documentação em [`/docs`](https://juscash-api-hbyo.onrender.com/docs)) |
+
+Hospedado no plano gratuito do Render: depois de um tempo sem uso, a API entra em repouso, e a primeira requisição pode levar até cerca de 1 minuto. Crie a sua conta em `/cadastro`; não há usuário pré-cadastrado.
 
 **Entregáveis:**
 - **Respostas da Parte 2:** [`RESPOSTAS.md`](RESPOSTAS.md).
@@ -36,8 +38,8 @@ Aplicação para consultar as comunicações processuais do Diário de Justiça 
 
 ## Requisitos para execução local
 
-- Docker e Docker Compose, para o banco e a API.
-- Node.js 24 (ou 20.19+) e npm, para o front e para rodar a API fora do Docker.
+- Docker e Docker Compose: sobem o banco, a API e o front.
+- Node.js 24 (ou 20.19+) e npm: só para rodar os testes ou o modo de desenvolvimento fora do Docker.
 - Python 3.10+, só para a solução da P1.
 
 ## Como rodar
@@ -45,11 +47,41 @@ Aplicação para consultar as comunicações processuais do Diário de Justiça 
 ```bash
 git clone <url-do-repositorio> && cd <pasta>
 
-# 1. Banco + API (migrations e importação dos dados rodam na subida)
 cp .env.example .env            # defina JWT_SECRET com no mínimo 32 caracteres
-docker compose up -d --build    # API em http://localhost:3000 (OpenAPI em /docs), banco em localhost:5433
+docker compose up --build       # banco, API e front; use -d para liberar o terminal
+```
 
-# 2. Front
+Abra **http://localhost:5173**. Na subida, a API aplica as migrations e importa os dados (de forma idempotente); o front só sobe depois que a API responde.
+
+| Serviço | Endereço no host | Observação |
+|---|---|---|
+| `web` | http://localhost:5173 | Build do Vite servido pelo Nginx, com fallback das rotas para o `index.html` |
+| `api` | http://localhost:3000 | OpenAPI em `/docs` e `/docs-json`; o healthcheck usa `/docs` |
+| `db` | localhost:5433 | PostgreSQL 17; os dados ficam no volume `db-data` |
+
+| Variável (`.env` da raiz) | Padrão | Para que serve |
+|---|---|---|
+| `JWT_SECRET` | — (obrigatória) | Assinatura dos tokens; no mínimo 32 caracteres |
+| `JWT_EXPIRES_IN` | `8h` | Validade do token |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `juscash` | Credenciais do banco local |
+| `DB_PORT`, `API_PORT`, `WEB_PORT` | `5433`, `3000`, `5173` | Portas publicadas no host |
+| `VITE_API_URL` | `http://localhost:${API_PORT}` | Endereço da API **visto pelo navegador** (porta do host, não o nome `api` da rede do Docker). Entra no build do front: depois de mudar, rode `docker compose up --build` |
+| `CORS_ORIGIN` | `http://localhost:${WEB_PORT}` | Origem aceita pela API; várias origens separadas por vírgula |
+| `ANTHROPIC_API_KEY`, `RESUMO_MODELO` | vazia, `claude-opus-5-5` | Resumo com IA (opcional) |
+
+Acesse o front por `localhost`, não por `127.0.0.1`: a origem precisa ser a mesma de `CORS_ORIGIN`.
+
+**Parar:**
+
+```bash
+docker compose stop             # para os containers
+docker compose down             # remove os containers; os dados do banco continuam no volume
+docker compose down -v          # remove também o volume: o banco volta vazio e é reimportado na próxima subida (usuários criados são perdidos)
+```
+
+**Modo de desenvolvimento do front (opcional, com recarga automática):** pare o serviço `web` (`docker compose stop web`), porque ele ocupa a porta 5173, e rode:
+
+```bash
 cd web
 cp .env.example .env            # VITE_API_URL=http://localhost:3000
 npm ci
@@ -64,8 +96,8 @@ Crie a sua conta em `/cadastro` e entre em `/login`. Não há usuário pré-cada
 
 ```bash
 (cd api && npm ci && npm test)             # unitários (61)
-(cd api && npm run test:e2e)               # e2e (180); requer banco do docker compose
-(cd web && npm ci && npm test)             # Vitest + Testing Library (384)
+(cd api && npm run test:e2e)               # e2e (180); requer o banco do docker compose
+(cd web && npm ci && npm test)             # Vitest + Testing Library (387)
 (cd problemas/01-migracao/solucao && python -m pytest)  # P1 (73)
 node scripts/smoke.mjs http://localhost:3000 http://localhost:5173
 ```
@@ -114,6 +146,14 @@ O `render.yaml` descreve os três serviços:
    - O `JWT_SECRET` é gerado pelo Render.
 3. Depois do primeiro deploy, confira com `node scripts/smoke.mjs <API_URL> <WEB_URL>`.
 
+Os endereços `.onrender.com` são definidos na criação do serviço. Se o nome já estiver em uso, o Render acrescenta um sufixo (aqui, `-zjso` e `-hbyo`). Por isso, `CORS_ORIGIN` e `VITE_API_URL` só podem ser preenchidas com as URLs reais. Depois de mudar `VITE_API_URL`, é preciso refazer o build do front (**Manual Deploy → Clear build cache & deploy**), porque o valor entra no build.
+
+**Produção (03/12/2026):** o smoke test passou nos 16 casos (cadastro, login, tribunais, lista com filtros, detalhe, resumo e CORS):
+
+```bash
+node scripts/smoke.mjs https://juscash-api-hbyo.onrender.com https://juscash-web-zjso.onrender.com
+```
+
 ## Fluxo de trabalho do Kanban
 
 O quadro é o GitHub Projects do repositório, com as colunas **Backlog → Em andamento → Em revisão → Concluído**.
@@ -152,8 +192,7 @@ O quadro é o GitHub Projects do repositório, com as colunas **Backlog → Em a
 - **Telas sem desenho no Figma:** seguem a identidade visual, sem funcionalidades novas. É o caso do "Ler mais" no card, do estado de carregando do resumo e dos estados de erro.
 - **Cabeçalho do detalhe:** segue o frame principal de 1366 (com o selo SIJ e o sino) em todas as larguras, porque os frames responsivos o desenham sem esses elementos.
 
-**Bloqueios:**
-- O deploy depende das contas do candidato. O `render.yaml` e o smoke test estão prontos.
+**Bloqueios:** nenhum. O deploy está no ar no Render (veja o início deste README).
 
 **O que ficou de fora:**
 - **Menu lateral:** o item "Enviar" é só visual, e o sino fica desabilitado, porque essas funções não fazem parte do escopo. Uma função de envio está prevista como melhoria futura e depende de uma especificação, já que o enunciado e o Figma não a definem.

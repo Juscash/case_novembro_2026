@@ -1,8 +1,3 @@
-"""Transforma legado.csv (tabela `transacao`) em saida.json.
-
-Uso: python transformar.py [legado.csv] [saida.json]
-"""
-
 from __future__ import annotations
 
 import csv
@@ -22,8 +17,6 @@ AQUI = Path(__file__).resolve().parent
 
 @dataclass(frozen=True)
 class Candidato:
-    """Linha que passou pelas regras de campo e vira um negócio."""
-
     negocio: Negocio
     cliente_nome: str
     classe: Optional[str]
@@ -35,7 +28,6 @@ COLUNAS = [c for c in LinhaLegado.__dataclass_fields__ if c != "problema"]
 
 
 def ler_csv(caminho: Path) -> list[LinhaLegado]:
-    """Lê o CSV (com ou sem BOM). Linha fora do cabeçalho vira LinhaLegado com `problema`."""
     with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
         leitor = csv.DictReader(arquivo)
         if leitor.fieldnames != COLUNAS:
@@ -53,11 +45,6 @@ def ler_csv(caminho: Path) -> list[LinhaLegado]:
 
 
 def limpar_linha(linha: LinhaLegado, avisos: list[Aviso]) -> Candidato:
-    """Aplica as regras de campo. Levanta ErroCampo se a linha não pode migrar.
-
-    Os avisos ficam numa lista local e só vão para `avisos` depois que a linha
-    passou por todas as validações: uma linha rejeitada não deixa aviso.
-    """
     try:
         legado_id = int(linha.id.strip())
     except ValueError:
@@ -88,7 +75,6 @@ def limpar_linha(linha: LinhaLegado, avisos: list[Aviso]) -> Candidato:
     try:
         atualizado_em = regras.data_hora(linha.atualizado_em)
     except ErroCampo:
-        # Só desempata nome e classe; não justifica perder o negócio.
         atualizado_em = datetime.min
         avisos_linha.append(Aviso(legado_id, "atualizado_em", linha.atualizado_em, "ilegível: linha tratada como a mais antiga"))
 
@@ -113,12 +99,10 @@ def limpar_linha(linha: LinhaLegado, avisos: list[Aviso]) -> Candidato:
 
 
 def chave_duplicidade(n: Negocio) -> tuple:
-    """Mesma negociação lançada duas vezes: tudo igual, exceto o id."""
     return (n.numero_cnj, n.cliente_cpf, n.valor_bruto_centavos, n.desagio_percentual, n.status, n.data_compra)
 
 
 def escolher_nome(candidatos: list[Candidato]) -> str:
-    """Nome mais recente bem formado; senão, o mais recente capitalizado."""
     recentes = sorted(candidatos, key=lambda c: c.atualizado_em, reverse=True)
     for c in recentes:
         if regras.nome_bem_formado(c.cliente_nome):
@@ -135,7 +119,7 @@ def transformar(linhas: Iterable[LinhaLegado]) -> Saida:
         if linha.problema:
             saida.rejeitados.append(Rejeitado(legado_id, linha.problema))
             continue
-        if legado_id in ids_vistos:  # legado_id é UNIQUE no negocio
+        if legado_id in ids_vistos:
             saida.rejeitados.append(Rejeitado(legado_id, "id repetido no legado: só a primeira linha migra"))
             continue
         ids_vistos.add(legado_id)
@@ -144,8 +128,6 @@ def transformar(linhas: Iterable[LinhaLegado]) -> Saida:
         except ErroCampo as erro:
             saida.rejeitados.append(Rejeitado(legado_id, str(erro)))
 
-    # Acordo: cada linha da transacao vira um negocio (legado_id único). Uma possível
-    # duplicidade não descarta nada: cada linha do grupo recebe um aviso para o negócio revisar.
     por_chave: dict[tuple, list[Candidato]] = {}
     for c in candidatos:
         por_chave.setdefault(chave_duplicidade(c.negocio), []).append(c)
@@ -162,7 +144,6 @@ def transformar(linhas: Iterable[LinhaLegado]) -> Saida:
     aceitos = sorted(candidatos, key=lambda c: c.negocio.legado_id)
     saida.avisos.sort(key=lambda a: a.legado_id)
 
-    # Clientes e processos só dos negócios aceitos (sem órfãos).
     por_cpf: dict[str, list[Candidato]] = {}
     por_cnj: dict[str, list[Candidato]] = {}
     for c in aceitos:

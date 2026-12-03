@@ -1,5 +1,3 @@
-"""Transformação de ponta a ponta sobre o legado.csv real."""
-
 from pathlib import Path
 
 import pytest
@@ -34,7 +32,6 @@ def test_contagens(saida):
 
 
 def test_possivel_duplicidade_gera_dois_negocios_e_aviso_em_cada(saida):
-    # Acordo: cada linha da transacao vira um negocio, com legado_id único.
     negocios = {n.legado_id: n for n in saida.negocios}
     assert {1001, 1010} <= negocios.keys()
     assert len({n.legado_id for n in saida.negocios}) == len(saida.negocios)
@@ -79,7 +76,6 @@ def _linha(**campos):
 
 
 def test_linha_rejeitada_nao_deixa_aviso():
-    # Gera avisos (tribunal TJXX, valor vazio, data inválida) e depois cai no CPF.
     linha = _linha(tribunal="TJXX", valor_bruto="", data_compra="31/02/2025", cliente_cpf="111.111.111-11")
     resultado = transformar([linha])
     assert [r.legado_id for r in resultado.rejeitados] == ["2001"]
